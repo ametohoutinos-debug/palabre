@@ -4,18 +4,18 @@
    Palabre — jetons de design « plaque d'émail » (cour ouest-africaine)
 --------------------------------------------------------------------------- */
 :root {
-  --bg: #f1eae0;
-  --bg-2: #e9e0d3;
-  --panel: #fbf7f1;
+  --bg: #eef1f8;
+  --bg-2: #e3e8f4;
+  --panel: #f8f9fd;
   --raised: #ffffff;
-  --ink: #17130f;
-  --muted: #5c5348;
-  --faint: #8a7e6e;
-  --line: #e2d8c9;
-  --line-strong: #d3c6b2;
-  --clay: #b8431e;
-  --clay-deep: #8e3115;
-  --clay-soft: #f6e3d9;
+  --ink: #111630;
+  --muted: #4b5272;
+  --faint: #7b82a3;
+  --line: #dde2f0;
+  --line-strong: #c6cde3;
+  --clay: #4f46e5;
+  --clay-deep: #3730a3;
+  --clay-soft: #e8e7fd;
   --indigo: #22344f;
   --saffron: #e0a03c;
   --jade: #2f7d62;
@@ -24,22 +24,22 @@
 }
 
 [data-theme="dark"] {
-  --bg: #14110d;
-  --bg-2: #1a1613;
-  --panel: #1c1814;
+  --bg: #0c1020;
+  --bg-2: #12172a;
+  --panel: #141a30;
   --raised: #241e19;
-  --ink: #f3eadd;
-  --muted: #a99c8b;
-  --faint: #7e7263;
-  --line: #332b23;
-  --line-strong: #453a2f;
-  --clay: #d4582c;
-  --clay-deep: #e46a3c;
-  --clay-soft: #301c13;
+  --ink: #eef1ff;
+  --muted: #a3abcd;
+  --faint: #747c9f;
+  --line: #252c48;
+  --line-strong: #353e62;
+  --clay: #6d64f5;
+  --clay-deep: #8b84ff;
+  --clay-soft: #22234a;
   --indigo: #8fb0d8;
   --saffron: #edb45c;
   --jade: #4fa98a;
-  --bubble: #241e19;
+  --bubble: #1c2340;
   --scrim: rgba(10, 8, 6, 0.55);
 }
 
@@ -250,3 +250,5 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+.chat-bg{background-image:radial-gradient(var(--line-strong) 1px,transparent 1.5px);background-size:22px 22px}

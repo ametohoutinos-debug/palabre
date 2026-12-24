@@ -163,6 +163,17 @@ function Composer({
   const secsRef = useRef(0);
   const cancelRef = useRef(false);
   const lastTyping = useRef(0);
+  const [emojis, setEmojis] = useState(false);
+
+  useEffect(() => {
+    const reply = (e: Event) => {
+      const quote = String((e as CustomEvent).detail ?? "").replace(/\s+/g, " ").slice(0, 80);
+      setText(`↪ « ${quote} »\n`);
+      document.querySelector<HTMLTextAreaElement>("textarea[placeholder='Message…']")?.focus();
+    };
+    window.addEventListener("palabre:reply", reply);
+    return () => window.removeEventListener("palabre:reply", reply);
+  }, []);
 
   useEffect(() => {
     if (!recording) return;
@@ -177,6 +188,7 @@ function Composer({
     const body = text.trim();
     if (!body) return;
     onSend({ kind: "text", body });
+    setEmojis(false);
     setText("");
   }
 
@@ -347,6 +359,14 @@ function Composer({
           </>
         )}
 
+        {emojis && (
+          <div className="absolute bottom-full left-2 right-2 z-30 mb-2 grid max-w-sm grid-cols-8 gap-1 rounded-2xl border border-line bg-raised p-3 shadow-xl">
+            {"😀 😂 😊 😍 😘 😎 🤔 😅 😢 😭 😡 😴 🙏 👍 👎 👏 🙌 💪 🤝 👋 ❤️ 🔥 🎉 ✨ ✅ ❌ 📌 📞 📚 💊 ☕ 🌍".split(" ").map((x) => (
+              <button type="button" key={x} className="text-2xl" onClick={() => setText((v) => v + x)}>{x}</button>
+            ))}
+          </div>
+        )}
+        <button type="button" aria-label="Emojis" aria-expanded={emojis} onClick={() => setEmojis((v) => !v)} className="h-11 w-9 shrink-0 text-2xl">😊</button>
         <textarea
           rows={1}
           value={text}
@@ -585,7 +605,7 @@ export function Thread({
       )}
 
       {/* Fil + gouttière de temps */}
-      <div ref={scrollRef} className="scroll-slim min-h-0 flex-1 overflow-y-auto px-3 sm:px-6">
+      <div ref={scrollRef} className="chat-bg scroll-slim min-h-0 flex-1 overflow-y-auto px-3 sm:px-6">
         <div className="mx-auto max-w-3xl pb-4 pt-2">
           {filtered.length === 0 && (
             <p className="py-16 text-center text-[13.5px] text-faint">
@@ -623,7 +643,7 @@ export function Thread({
                       <div
                         className={`max-w-[min(80%,34rem)] whitespace-pre-wrap break-words rounded-2xl border px-3.5 py-2 text-[14.5px] leading-[1.45] ${
                           mine
-                            ? "rounded-tr-md border-transparent bg-clay text-white"
+                            ? "rounded-tr-md border-transparent bg-clay text-white shadow-md"
                             : "rounded-tl-md border-line bg-bubble text-ink"
                         }`}
                       >
@@ -636,6 +656,10 @@ export function Thread({
                           </span>
                         )}
                         {m.body}
+                        <span className="mt-1 flex justify-end gap-3 text-[11px] opacity-60">
+                          <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("palabre:reply", { detail: m.body }))}>Répondre</button>
+                          <button type="button" onClick={() => void navigator.clipboard.writeText(m.body ?? "").then(() => notify("Message copié"))}>Copier</button>
+                        </span>
                       </div>
                     )}
 
