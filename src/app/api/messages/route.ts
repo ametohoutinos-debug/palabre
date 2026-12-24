@@ -1,0 +1,119 @@
+import { notifier } from "@/lib/push";
+import { and, eq, ne, sql } from "drizzle-orm";
+import { NextRequest } from "next/server";
+import { db } from "@/db";
+import {
+  blocks,
+  conversationMembers,
+  conversations,
+  messages,
+} from "@/db/schema";
+import { ApiError, assertMember, json, requireProfile, route } from "@/lib/server";
+import type { Kind, MessageView, MsgStatus } from "@/lib/types";
+
+export const dynamic = "force-dynamic";
+
+const MAX_MEDIA = 1_400_000; // ~1,4 Mo : rester léger sur connexion faible
+
+/** Envoi d'un message (texte, photo, document ou message vocal). */
+export const POST = route(async (req: NextRequest) => {
+  const me = await requireProfile();
+  const body = await req.json().catch(() => ({}));
+  const conversationId = String(body.conversationId ?? "");
+  if (!conversationId) throw new ApiError(400, "Discussion manquante.");
+
+  await assertMember(conversationId, me.id);
+
+  const convRows = await db
+    .select()
+    .from(conversations)
+    .where(eq(conversations.id, conversationId))
+    .limit(1);
+  const conv = convRows[0];
+  if (!conv) throw new ApiError(404, "Discussion introuvable.");
+
+  const kind = (["text", "image", "document", "voice"] as Kind[]).includes(body.kind)
+    ? (body.kind as Kind)
+    : "text";
+  const text = typeof body.body === "string" ? body.body.trim().slice(0, body.body.startsWith("e2e1:") ? 24000 : 4000) : "";
+  const mediaUrl =
+    typeof body.mediaUrl === "string" && body.mediaUrl.length <= MAX_MEDIA * 1.4
+      ? body.mediaUrl
+      : null;
+  const mediaName =
+    typeof body.mediaName === "string" ? body.mediaName.slice(0, 160) : null;
+  const mediaSize =
+    typeof body.mediaSize === "number" && Number.isFinite(body.mediaSize)
+      ? Math.round(body.mediaSize)
+      : null;
+  const durationMs =
+    typeof body.durationMs === "number" && Number.isFinite(body.durationMs)
+      ? Math.round(body.durationMs)
+      : null;
+
+  if (kind === "text" && !text) throw new ApiError(400, "Message vide.");
+  if (kind !== "text" && !mediaUrl) {
+    throw new ApiError(400, "Pièce jointe trop lourde ou absente (1,4 Mo max).");
+  }
+
+  // Discussions à deux : le serveur refuse tout contenu en clair.
+  if (conv.type === "private" && [text, mediaUrl].some((v) => v && !v.startsWith("e2e1:"))) {
+    throw new ApiError(400, "Message non chiffré refusé. Actualisez l'application.");
+  }
+
+  // Blocage : ni expéditeur ni destinataire bloqué.
+  if (conv.type === "private") {
+    const others = await db
+      .select({ id: conversationMembers.profileId })
+      .from(conversationMembers)
+      .where(
+        and(
+          eq(conversationMembers.conversationId, conversationId),
+          ne(conversationMembers.profileId, me.id),
+        ),
+      );
+    const otherId = others[0]?.id;
+    if (otherId) {
+      const blocked = await db
+        .select()
+        .from(blocks)
+        .where(
+          sql`(${blocks.blockerId} = ${me.id} AND ${blocks.blockedId} = ${otherId})
+               OR (${blocks.blockerId} = ${otherId} AND ${blocks.blockedId} = ${me.id})`,
+        )
+        .limit(1);
+      if (blocked.length) {
+        throw new ApiError(403, "Envoi impossible : blocage actif entre vous deux.");
+      }
+    }
+  }
+
+  const inserted = await db
+    .insert(messages)
+    .values({
+      conversationId,
+      senderId: me.id,
+      kind,
+      body: kind === "text" ? text : text || null,
+      mediaUrl,
+      mediaName,
+      mediaSize,
+      durationMs,
+      status: "sent",
+    })
+    .returning();
+
+  const row = inserted[0];
+  const view: MessageView = {
+    ...row,
+    kind: row.kind as Kind,
+    status: row.status as MsgStatus,
+    createdAt: row.createdAt.toISOString(),
+  };
+  const destinataires = await db
+    .select()
+    .from(conversationMembers)
+    .where(and(eq(conversationMembers.conversationId, conversationId), ne(conversationMembers.profileId, me.id)));
+  await notifier(destinataires.map((d) => d.profileId), "Nouveau message");
+  return json({ message: view });
+});

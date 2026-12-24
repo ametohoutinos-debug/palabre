@@ -1,0 +1,821 @@
+"use client";
+
+import {
+  Ban,
+  Camera,
+  Download,
+  FileText,
+  Flag,
+  Image as ImageIcon,
+  Mic,
+  MoreVertical,
+  Paperclip,
+  Pause,
+  Play,
+  Search,
+  Send,
+  User,
+  X,
+} from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Avatar } from "@/components/Avatar";
+import { Mark } from "@/components/Logo";
+import { Btn, Dots, Field, IconBtn, Sheet, Ticks, inputCls } from "@/components/ui";
+import { dayKey, dayLabel, formatBytes, formatDuration, timeLabel } from "@/lib/format";
+import { documentToDataUrl, imageToDataUrl, blobToDataURL } from "@/lib/media";
+import type {
+  ConversationView,
+  Kind,
+  MessageView,
+  MsgStatus,
+  PublicProfile,
+} from "@/lib/types";
+
+export interface PendingMessage {
+  id: string;
+  tempId: string;
+  conversationId: string;
+  senderId: string;
+  kind: Kind;
+  body: string | null;
+  mediaUrl: string | null;
+  mediaName: string | null;
+  mediaSize: number | null;
+  durationMs: number | null;
+  status: MsgStatus;
+  createdAt: string;
+}
+
+export interface SendPayload {
+  kind: Kind;
+  body?: string | null;
+  mediaUrl?: string | null;
+  mediaName?: string | null;
+  mediaSize?: number | null;
+  durationMs?: number | null;
+}
+
+function seed(id: string) {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 33 + id.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+/* ------------------------------------------------------------------ vocal */
+function VoiceBubble({
+  url,
+  durationMs,
+  id,
+}: {
+  url: string | null;
+  durationMs: number | null;
+  id: string;
+}) {
+  const [playing, setPlaying] = useState(false);
+  const [pct, setPct] = useState(0);
+  const audio = useRef<HTMLAudioElement | null>(null);
+
+  const bars = useMemo(() => {
+    const s = seed(id);
+    return Array.from({ length: 30 }, (_, i) => {
+      const v = Math.sin((s % 97) + i * 0.9) * 0.5 + Math.sin(i * 2.3 + s) * 0.5;
+      return 0.22 + Math.abs(v) * 0.78;
+    });
+  }, [id]);
+
+  useEffect(() => {
+    return () => {
+      audio.current?.pause();
+    };
+  }, []);
+
+  function toggle() {
+    if (!url) return;
+    if (!audio.current) {
+      const a = new Audio(url);
+      a.ontimeupdate = () => setPct(a.duration ? a.currentTime / a.duration : 0);
+      a.onended = () => {
+        setPlaying(false);
+        setPct(0);
+      };
+      audio.current = a;
+    }
+    if (playing) {
+      audio.current.pause();
+      setPlaying(false);
+    } else {
+      void audio.current.play().catch(() => setPlaying(false));
+      setPlaying(true);
+    }
+  }
+
+  return (
+    <div className="flex w-[min(78%,20rem)] items-center gap-3 rounded-2xl border border-line bg-bubble px-3 py-2.5">
+      <button
+        type="button"
+        onClick={toggle}
+        disabled={!url}
+        aria-label={playing ? "Pause" : "Lecture du message vocal"}
+        className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-clay text-white transition-colors hover:bg-claydeep disabled:bg-line2"
+      >
+        {playing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
+      </button>
+      <div className="min-w-0 flex-1">
+        <div className="flex h-7 items-center gap-[2px]">
+          {bars.map((h, i) => (
+            <span
+              key={i}
+              className="w-[3px] shrink-0 rounded-full transition-colors"
+              style={{
+                height: `${Math.round(h * 100)}%`,
+                background:
+                  i / bars.length <= pct ? "var(--clay)" : "var(--line-strong)",
+              }}
+            />
+          ))}
+        </div>
+        <p className="mt-1 font-mono text-[10.5px] text-faint tnum">
+          {url ? formatDuration(durationMs ?? 0) : "audio indisponible"}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/* --------------------------------------------------------------- composeur */
+function Composer({
+  conversationId,
+  onSend,
+  notify,
+}: {
+  conversationId: string;
+  onSend: (p: SendPayload) => void;
+  notify: (m: string) => void;
+}) {
+  const [text, setText] = useState("");
+  const [attach, setAttach] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [secs, setSecs] = useState(0);
+  const photoRef = useRef<HTMLInputElement>(null);
+  const docRef = useRef<HTMLInputElement>(null);
+  const recorder = useRef<MediaRecorder | null>(null);
+  const chunks = useRef<Blob[]>([]);
+  const secsRef = useRef(0);
+  const cancelRef = useRef(false);
+  const lastTyping = useRef(0);
+
+  useEffect(() => {
+    if (!recording) return;
+    const t = window.setInterval(() => {
+      secsRef.current += 1;
+      setSecs(secsRef.current);
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [recording]);
+
+  function submit() {
+    const body = text.trim();
+    if (!body) return;
+    onSend({ kind: "text", body });
+    setText("");
+  }
+
+  function typing() {
+    const now = Date.now();
+    if (now - lastTyping.current < 2500) return;
+    lastTyping.current = now;
+    void fetch("/api/typing", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ conversationId, typing: true }),
+    }).catch(() => {});
+  }
+
+  async function pickPhoto(file: File | undefined) {
+    if (!file) return;
+    try {
+      const url = await imageToDataUrl(file);
+      onSend({ kind: "image", mediaUrl: url, body: null });
+    } catch (e) {
+      notify((e as Error).message);
+    }
+  }
+
+  async function pickDoc(file: File | undefined) {
+    if (!file) return;
+    try {
+      const url = await documentToDataUrl(file);
+      onSend({
+        kind: "document",
+        mediaUrl: url,
+        mediaName: file.name,
+        mediaSize: file.size,
+      });
+    } catch (e) {
+      notify((e as Error).message);
+    }
+  }
+
+  async function startRecording() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mr = new MediaRecorder(stream);
+      chunks.current = [];
+      cancelRef.current = false;
+      secsRef.current = 0;
+      setSecs(0);
+      mr.ondataavailable = (e) => {
+        if (e.data.size) chunks.current.push(e.data);
+      };
+      mr.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const duration = secsRef.current * 1000;
+        if (cancelRef.current) {
+          setRecording(false);
+          return;
+        }
+        const blob = new Blob(chunks.current, {
+          type: chunks.current[0]?.type || "audio/webm",
+        });
+        void blobToDataURL(blob)
+          .then((url) => {
+            onSend({ kind: "voice", mediaUrl: url, durationMs: duration });
+          })
+          .catch(() => notify("Enregistrement audio impossible."))
+          .finally(() => setRecording(false));
+      };
+      mr.start();
+      recorder.current = mr;
+      setRecording(true);
+    } catch {
+      notify("Micro indisponible : autorisez l'accès au micro dans le navigateur.");
+    }
+  }
+
+  function stopRecording(send: boolean) {
+    const mr = recorder.current;
+    if (!mr) return;
+    cancelRef.current = !send;
+    try {
+      mr.stop();
+    } catch {
+      setRecording(false);
+    }
+    recorder.current = null;
+  }
+
+  if (recording) {
+    return (
+      <div className="shrink-0 border-t border-line bg-panel px-3 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-3xl items-center gap-3 rounded-2xl border border-clay/50 bg-claysoft px-4 py-3">
+          <span className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-clay" />
+          <span className="font-mono text-[14px] text-claydeep tnum">
+            {formatDuration(secs * 1000)}
+          </span>
+          <span className="min-w-0 flex-1 truncate text-[13px] text-claydeep">
+            Enregistrement en cours…
+          </span>
+          <button
+            type="button"
+            onClick={() => stopRecording(false)}
+            className="rounded-full px-3 py-1.5 text-[13px] font-semibold text-muted hover:bg-white/60"
+          >
+            Annuler
+          </button>
+          <button
+            type="button"
+            onClick={() => stopRecording(true)}
+            className="inline-flex items-center gap-1.5 rounded-full bg-clay px-3.5 py-1.5 text-[13px] font-semibold text-white"
+          >
+            <Send size={13} /> Envoyer
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="shrink-0 border-t border-line bg-panel px-3 py-3 sm:px-6">
+      <div className="relative mx-auto flex max-w-3xl items-end gap-2">
+        <input
+          ref={photoRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            void pickPhoto(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
+        <input
+          ref={docRef}
+          type="file"
+          className="hidden"
+          onChange={(e) => {
+            void pickDoc(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
+
+        <IconBtn label="Joindre un fichier" onClick={() => setAttach((v) => !v)} active={attach}>
+          <Paperclip size={19} />
+        </IconBtn>
+
+        {attach && (
+          <>
+            <div className="fixed inset-0 z-10" onClick={() => setAttach(false)} />
+            <div className="absolute bottom-12 left-0 z-20 w-56 overflow-hidden rounded-2xl border border-line bg-panel py-1.5 shadow-xl anim-sheet">
+              {[
+                { label: "Photo", icon: <Camera size={16} />, run: () => photoRef.current?.click() },
+                { label: "Document", icon: <FileText size={16} />, run: () => docRef.current?.click() },
+                { label: "Message vocal", icon: <Mic size={16} />, run: () => void startRecording() },
+              ].map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => {
+                    setAttach(false);
+                    item.run();
+                  }}
+                  className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-[14px] hover:bg-bg2"
+                >
+                  <span className="text-clay">{item.icon}</span>
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
+        <textarea
+          rows={1}
+          value={text}
+          disabled={false}
+          onChange={(e) => {
+            setText(e.target.value);
+            typing();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              submit();
+            }
+          }}
+          placeholder="Message…"
+          className="max-h-32 min-h-[44px] min-w-0 flex-1 resize-none rounded-2xl border border-line bg-raised px-4 py-3 text-[15px] leading-snug outline-none transition-colors placeholder:text-faint focus:border-clay"
+        />
+
+        {text.trim() ? (
+          <button
+            type="button"
+            onClick={submit}
+            aria-label="Envoyer"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-clay text-white transition-colors hover:bg-claydeep"
+          >
+            <Send size={18} />
+          </button>
+        ) : (
+          <IconBtn label="Message vocal" onClick={() => void startRecording()}>
+            <Mic size={19} />
+          </IconBtn>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ fil */
+export function Thread({
+  me,
+  conversation,
+  messages,
+  pending,
+  onSend,
+  onBack,
+  notify,
+  onBlock,
+  onReport,
+  onOpenProfile,
+}: {
+  me: PublicProfile;
+  conversation: ConversationView | null;
+  messages: MessageView[];
+  pending: PendingMessage[];
+  onSend: (p: SendPayload) => void;
+  onBack: () => void;
+  notify: (m: string) => void;
+  onBlock: (p: PublicProfile) => void;
+  onReport: (p: PublicProfile, reason: string, details: string) => void;
+  onOpenProfile: () => void;
+}) {
+  const [menu, setMenu] = useState(false);
+  const [query, setQuery] = useState("");
+  const [searching, setSearching] = useState(false);
+  const [reporting, setReporting] = useState<PublicProfile | null>(null);
+  const [confirmBlock, setConfirmBlock] = useState<PublicProfile | null>(null);
+  const [reason, setReason] = useState("spam");
+  const [details, setDetails] = useState("");
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  const isGroup = conversation?.type === "group";
+  const other =
+    conversation?.members.find((m) => m.id !== me.id) ?? conversation?.members[0];
+  const title = isGroup ? (conversation?.title ?? "Groupe") : (other?.name ?? "Discussion");
+  const onlineCount = conversation?.members.filter((m) => m.online).length ?? 0;
+  const someoneTyping =
+    !!conversation && conversation.members.some((m) => m.typing && m.id !== me.id);
+
+  const all: (MessageView | PendingMessage)[] = [...messages, ...pending];
+  const filtered = query
+    ? all.filter((m) => (m.body ?? "").toLowerCase().includes(query.toLowerCase()))
+    : all;
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+  }, [messages.length, pending.length, conversation?.id]);
+
+  useEffect(() => {
+    setMenu(false);
+    setSearching(false);
+    setQuery("");
+  }, [conversation?.id]);
+
+  if (!conversation) {
+    return (
+      <div className="relative flex h-full flex-col items-center justify-center overflow-hidden bg-bg px-8 text-center">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="images/email-fond.jpg"
+          alt=""
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.22] mix-blend-multiply"
+        />
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(60% 55% at 50% 50%, transparent, var(--bg) 78%)",
+          }}
+        />
+        <div className="relative flex flex-col items-center gap-4">
+          <span className="text-clay">
+            <Mark size={54} />
+          </span>
+          <p className="font-display text-[22px] font-semibold">
+            La palabre commence
+          </p>
+          <p className="max-w-sm text-[14px] leading-relaxed text-muted">
+            Choisissez une discussion dans la liste, recherchez un contact par
+            son numéro, ou créez un groupe pour réunir tout le monde.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const subtitle = someoneTyping ? (
+    <span className="inline-flex items-center gap-1.5 text-clay">
+      en train d'écrire
+      <Dots className="text-clay" />
+    </span>
+  ) : isGroup ? (
+    `${conversation.members.length} membres · ${onlineCount} en ligne`
+  ) : other?.online ? (
+    <span className="text-jade">en ligne</span>
+  ) : (
+    <span className="truncate">{other?.about ?? ""}</span>
+  );
+
+  let lastDay = "";
+
+  return (
+    <div className="flex h-full min-h-0 flex-col bg-bg">
+      {/* En-tête de discussion */}
+      <header className="flex shrink-0 items-center gap-3 border-b border-line bg-panel px-3 py-2.5 sm:px-5">
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Retour aux discussions"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-bg2 lg:hidden"
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+        </button>
+        <Avatar
+          name={title}
+          seed={conversation.id}
+          photoUrl={isGroup ? conversation.photoUrl : other?.photoUrl}
+          group={isGroup}
+          size={40}
+          online={!isGroup && !!other?.online}
+        />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[15px] font-semibold leading-tight">{title}</p>
+          <p className="truncate text-[12.5px]">{subtitle}</p>
+        </div>
+
+        {searching ? (
+          <input
+            autoFocus
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Rechercher dans la discussion"
+            className="min-w-0 flex-1 rounded-full border border-line bg-raised px-4 py-2 text-[14px] outline-none focus:border-clay sm:max-w-64"
+          />
+        ) : (
+          <IconBtn label="Rechercher" onClick={() => setSearching(true)}>
+            <Search size={18} />
+          </IconBtn>
+        )}
+
+        <div className="relative">
+          <IconBtn label="Options" onClick={() => setMenu((v) => !v)} active={menu}>
+            <MoreVertical size={18} />
+          </IconBtn>
+          {menu && (
+            <>
+              <div className="fixed inset-0 z-10" onClick={() => setMenu(false)} />
+              <div className="absolute right-0 top-11 z-20 w-60 overflow-hidden rounded-2xl border border-line bg-panel py-1.5 shadow-xl anim-sheet">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenu(false);
+                    onOpenProfile();
+                  }}
+                  className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-[14px] hover:bg-bg2"
+                >
+                  <User size={16} className="text-muted" /> Mon profil
+                </button>
+                {!isGroup && other && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenu(false);
+                        setReporting(other);
+                      }}
+                      className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-[14px] hover:bg-bg2"
+                    >
+                      <Flag size={16} className="text-muted" /> Signaler
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenu(false);
+                        setConfirmBlock(other);
+                      }}
+                      className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-[14px] text-clay hover:bg-claysoft"
+                    >
+                      <Ban size={16} /> Bloquer
+                    </button>
+                  </>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      </header>
+
+      {searching && query && (
+        <div className="shrink-0 border-b border-line bg-bg2 px-5 py-2 font-mono text-[11.5px] text-muted tnum">
+          {filtered.length} message(s) pour « {query} »
+        </div>
+      )}
+
+      {/* Fil + gouttière de temps */}
+      <div ref={scrollRef} className="scroll-slim min-h-0 flex-1 overflow-y-auto px-3 sm:px-6">
+        <div className="mx-auto max-w-3xl pb-4 pt-2">
+          {filtered.length === 0 && (
+            <p className="py-16 text-center text-[13.5px] text-faint">
+              {query ? "Aucun message ne correspond." : "Aucun message pour l'instant."}
+            </p>
+          )}
+          {filtered.map((m, i) => {
+            const mine = m.senderId === me.id;
+            const day = dayKey(m.createdAt);
+            const showDay = day !== lastDay;
+            lastDay = day;
+            const sender = conversation.members.find((x) => x.id === m.senderId);
+            const isNew = i >= filtered.length - 3;
+            return (
+              <div key={m.id}>
+                {showDay && (
+                  <div className="flex items-center pt-4 pb-1.5">
+                    <div className="min-w-0 flex-1 pr-3">
+                      <span className="label rounded-full bg-bg2 px-2.5 py-1 text-muted">
+                        {dayLabel(m.createdAt)}
+                      </span>
+                      <div className="mt-1.5 h-px bg-line" />
+                    </div>
+                    <div className="w-12 shrink-0 self-stretch border-l border-line sm:w-14" />
+                  </div>
+                )}
+                <div
+                  className={`flex items-start ${isNew ? "anim-msg" : ""}`}
+                  style={isNew ? { animationDelay: `${(i % 3) * 45}ms` } : undefined}
+                >
+                  <div
+                    className={`flex min-w-0 flex-1 pr-3 ${mine ? "justify-end" : "justify-start"}`}
+                  >
+                    {m.kind === "text" && (
+                      <div
+                        className={`max-w-[min(80%,34rem)] whitespace-pre-wrap break-words rounded-2xl border px-3.5 py-2 text-[14.5px] leading-[1.45] ${
+                          mine
+                            ? "rounded-tr-md border-transparent bg-clay text-white"
+                            : "rounded-tl-md border-line bg-bubble text-ink"
+                        }`}
+                      >
+                        {isGroup && !mine && sender && (
+                          <span
+                            className="label mb-1 block"
+                            style={{ color: "var(--clay)" }}
+                          >
+                            {sender.name}
+                          </span>
+                        )}
+                        {m.body}
+                      </div>
+                    )}
+
+                    {m.kind === "image" && (
+                      <div
+                        className={`max-w-[min(80%,20rem)] overflow-hidden rounded-2xl border bg-bubble p-1.5 ${
+                          mine ? "border-clay/40" : "border-line"
+                        }`}
+                      >
+                        {m.mediaUrl ? (
+                          <button
+                            type="button"
+                            onClick={() => m.mediaUrl && window.open(m.mediaUrl, "_blank")}
+                            className="block w-full overflow-hidden rounded-xl"
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={m.mediaUrl}
+                              alt={m.body || "Photo envoyée"}
+                              className="max-h-[300px] w-full rounded-xl object-cover"
+                              loading="lazy"
+                            />
+                          </button>
+                        ) : (
+                          <p className="px-2 py-6 text-center text-[13px] text-faint">
+                            Photo indisponible
+                          </p>
+                        )}
+                        {m.body && (
+                          <p className="px-2.5 pb-1 pt-2 text-[14px] leading-snug">
+                            {m.body}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {m.kind === "document" &&
+                      (m.mediaUrl ? (
+                        <a
+                          href={m.mediaUrl}
+                          download={m.mediaName ?? "document"}
+                          className="flex w-[min(80%,22rem)] items-center gap-3 rounded-2xl border border-line bg-bubble px-3 py-2.5 transition-colors hover:bg-bg2"
+                        >
+                          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-claysoft text-clay">
+                            <FileText size={18} />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[13.5px] font-semibold">
+                              {m.mediaName}
+                            </span>
+                            <span className="block font-mono text-[11px] text-faint tnum">
+                              {formatBytes(m.mediaSize ?? 0)}
+                            </span>
+                          </span>
+                          <Download size={16} className="shrink-0 text-muted" />
+                        </a>
+                      ) : (
+                        <div className="flex w-[min(80%,22rem)] items-center gap-3 rounded-2xl border border-line bg-bubble px-3 py-2.5">
+                          <FileText size={18} className="text-faint" />
+                          <span className="truncate text-[13.5px]">{m.mediaName}</span>
+                        </div>
+                      ))}
+
+                    {m.kind === "voice" && (
+                      <VoiceBubble
+                        id={m.id}
+                        url={m.mediaUrl}
+                        durationMs={m.durationMs}
+                      />
+                    )}
+                  </div>
+
+                  <div className="flex w-12 shrink-0 flex-col items-end gap-1 self-stretch border-l border-line pt-1.5 pl-2 sm:w-14">
+                    <span className="font-mono text-[10px] text-faint tnum">
+                      {timeLabel(m.createdAt)}
+                    </span>
+                    {mine && <Ticks status={m.status} className="text-faint" />}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <Composer conversationId={conversation.id} onSend={onSend} notify={notify} />
+
+      {/* Signalement */}
+      {reporting && (
+        <Sheet
+          title="Signaler cet utilisateur"
+          subtitle={reporting.name}
+          onClose={() => setReporting(null)}
+        >
+          <div className="space-y-4">
+            <div className="space-y-2">
+              {[
+                ["spam", "Spam ou arnaque"],
+                ["harcèlement", "Harcèlement"],
+                ["usurpation", "Usurpation de compte"],
+                ["contenu", "Contenu choquant"],
+                ["autre", "Autre motif"],
+              ].map(([value, label]) => (
+                <label
+                  key={value}
+                  className={`flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-[14.5px] transition-colors ${
+                    reason === value
+                      ? "border-clay bg-claysoft"
+                      : "border-line hover:bg-bg2"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="reason"
+                    value={value}
+                    checked={reason === value}
+                    onChange={() => setReason(value)}
+                    className="accent-[var(--clay)]"
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+            <Field label="Précisions (facultatif)">
+              <textarea
+                value={details}
+                onChange={(e) => setDetails(e.target.value)}
+                rows={3}
+                maxLength={500}
+                placeholder="Décrivez ce qui s'est passé…"
+                className={inputCls}
+              />
+            </Field>
+            <Btn
+              full
+              variant="danger"
+              onClick={() => {
+                onReport(reporting, reason, details);
+                setReporting(null);
+                setDetails("");
+              }}
+            >
+              <Flag size={15} /> Envoyer le signalement
+            </Btn>
+            <p className="text-center text-[12px] leading-relaxed text-faint">
+              Le signalement est anonyme : l'utilisateur signalé n'est pas
+              prévenu.
+            </p>
+          </div>
+        </Sheet>
+      )}
+
+      {/* Blocage */}
+      {confirmBlock && (
+        <Sheet
+          title={`Bloquer ${confirmBlock.name} ?`}
+          onClose={() => setConfirmBlock(null)}
+        >
+          <div className="space-y-4">
+            <p className="text-[14.5px] leading-relaxed text-muted">
+              Cette personne ne pourra plus vous écrire, vous ne verrez plus ses
+              messages et elle disparaîtra de vos contacts. Vous pourrez la
+              débloquer à tout moment depuis les paramètres.
+            </p>
+            <Btn
+              full
+              variant="danger"
+              onClick={() => {
+                onBlock(confirmBlock);
+                setConfirmBlock(null);
+              }}
+            >
+              <Ban size={15} /> Bloquer {confirmBlock.name}
+            </Btn>
+            <Btn full variant="ghost" onClick={() => setConfirmBlock(null)}>
+              <X size={15} /> Annuler
+            </Btn>
+          </div>
+        </Sheet>
+      )}
+    </div>
+  );
+}

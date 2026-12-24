@@ -1,0 +1,252 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------------------
+   Palabre — jetons de design « plaque d'émail » (cour ouest-africaine)
+--------------------------------------------------------------------------- */
+:root {
+  --bg: #f1eae0;
+  --bg-2: #e9e0d3;
+  --panel: #fbf7f1;
+  --raised: #ffffff;
+  --ink: #17130f;
+  --muted: #5c5348;
+  --faint: #8a7e6e;
+  --line: #e2d8c9;
+  --line-strong: #d3c6b2;
+  --clay: #b8431e;
+  --clay-deep: #8e3115;
+  --clay-soft: #f6e3d9;
+  --indigo: #22344f;
+  --saffron: #e0a03c;
+  --jade: #2f7d62;
+  --bubble: #ffffff;
+  --scrim: rgba(23, 19, 15, 0.42);
+}
+
+[data-theme="dark"] {
+  --bg: #14110d;
+  --bg-2: #1a1613;
+  --panel: #1c1814;
+  --raised: #241e19;
+  --ink: #f3eadd;
+  --muted: #a99c8b;
+  --faint: #7e7263;
+  --line: #332b23;
+  --line-strong: #453a2f;
+  --clay: #d4582c;
+  --clay-deep: #e46a3c;
+  --clay-soft: #301c13;
+  --indigo: #8fb0d8;
+  --saffron: #edb45c;
+  --jade: #4fa98a;
+  --bubble: #241e19;
+  --scrim: rgba(10, 8, 6, 0.55);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg2: var(--bg-2);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-line2: var(--line-strong);
+  --color-clay: var(--clay);
+  --color-claydeep: var(--clay-deep);
+  --color-claysoft: var(--clay-soft);
+  --color-indigo: var(--indigo);
+  --color-saffron: var(--saffron);
+  --color-jade: var(--jade);
+  --color-bubble: var(--bubble);
+  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-archivo), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-plex), ui-monospace, "SF Mono", monospace;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+  html[data-theme="dark"] {
+    color-scheme: dark;
+  }
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-archivo), system-ui, sans-serif;
+    font-feature-settings: "tnum" 0;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+  }
+  ::selection {
+    background: var(--clay);
+    color: #fff;
+  }
+  button,
+  input,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+  :focus-visible {
+    outline: 2px solid var(--clay);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* petites capitales tracées — l'unique séparateur de la charte */
+  .label {
+    font-size: 10px;
+    line-height: 1;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+  .hairline {
+    border-color: var(--line);
+  }
+  .scroll-slim {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+  .scroll-slim::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+  }
+  .scroll-slim::-webkit-scrollbar-thumb {
+    background: var(--line-strong);
+    border-radius: 99px;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  .scroll-slim::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+/* Grain d'émail : la page n'est jamais un aplat plat */
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.32'/%3E%3C/svg%3E");
+}
+[data-theme="dark"] .grain::after {
+  mix-blend-mode: screen;
+  opacity: 0.28;
+}
+
+@keyframes msgIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes rowIn {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes sheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes dotPulse {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+@keyframes drawMark {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes slideRight {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.anim-msg {
+  animation: msgIn 0.3s cubic-bezier(0.2, 0.8, 0.25, 1) both;
+}
+.anim-row {
+  animation: rowIn 0.34s cubic-bezier(0.2, 0.8, 0.25, 1) both;
+}
+.anim-fade {
+  animation: fadeIn 0.4s ease both;
+}
+.anim-sheet {
+  animation: sheetUp 0.32s cubic-bezier(0.2, 0.8, 0.25, 1) both;
+}
+.anim-slide {
+  animation: slideRight 0.35s cubic-bezier(0.2, 0.8, 0.25, 1) both;
+}
+.dot-1 {
+  animation: dotPulse 1.05s ease-in-out infinite;
+}
+.dot-2 {
+  animation: dotPulse 1.05s ease-in-out 0.15s infinite;
+}
+.dot-3 {
+  animation: dotPulse 1.05s ease-in-out 0.3s infinite;
+}
+.draw-mark {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: drawMark 1.15s cubic-bezier(0.65, 0, 0.35, 1) 0.15s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
