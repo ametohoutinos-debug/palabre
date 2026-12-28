@@ -773,7 +773,7 @@ export function Thread({
   const termeRecherche = normaliserRecherche(query.trim());
   const filtered = termeRecherche
     ? all.filter((m) => {
-        const senderName = conversation.members.find((member) => member.id === m.senderId)?.name ?? "";
+        const senderName = conversation?.members.find((member) => member.id === m.senderId)?.name ?? "";
         const typeLabel = m.kind === "image" ? "photo image" : m.kind === "document" ? "document fichier vidéo" : m.kind === "voice" ? "vocal audio" : "message texte";
         const contenu = [m.body ?? "", m.mediaName ?? "", senderName, typeLabel].join(" ");
         return normaliserRecherche(contenu).includes(termeRecherche);
