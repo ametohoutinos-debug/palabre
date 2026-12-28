@@ -449,6 +449,16 @@ export function SettingsModal({
             </span>
             <Toggle checked={readReceipts} onChange={(v) => void toggleReadReceipts(v)} label="Accusés de lecture" />
           </div>
+          <div className="mt-2 flex items-center gap-3 rounded-xl border border-line px-4 py-3">
+            <ShieldCheck size={17} className="text-clay" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[14.5px] font-semibold">Statut en ligne</span>
+              <span className="block text-[12.5px] text-muted">
+                {presenceEnabled ? "Vos contacts peuvent voir quand vous êtes en ligne et quand vous écrivez." : "Votre présence et vos indicateurs de saisie sont masqués."}
+              </span>
+            </span>
+            <Toggle checked={presenceEnabled} onChange={(v) => void togglePresence(v)} label="Statut en ligne" />
+          </div>
         </div>
 
         <div>
