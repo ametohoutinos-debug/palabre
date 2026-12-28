@@ -4,6 +4,7 @@ import { Actions } from "./Actions";
 import {
   Ban,
   Camera,
+  Copy,
   Download,
   FileText,
   Flag,
