@@ -204,5 +204,6 @@ export const statuses = pgTable("statuses", {
   profileId: uuid("profile_id").notNull().references(() => profiles.id, { onDelete: "cascade" }),
   text: text("text").notNull().default(""),
   image: text("image"),
+  reactions: text("reactions"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
