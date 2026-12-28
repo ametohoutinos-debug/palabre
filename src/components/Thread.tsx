@@ -44,6 +44,7 @@ export interface PendingMessage {
   mediaName: string | null;
   mediaSize: number | null;
   durationMs: number | null;
+  expiresAt?: string | null;
   status: MsgStatus;
   createdAt: string;
 }
@@ -55,6 +56,7 @@ export interface SendPayload {
   mediaName?: string | null;
   mediaSize?: number | null;
   durationMs?: number | null;
+  expiresInHours?: number;
 }
 
 /** Brouillons gardés en mémoire seulement (effacés à la fermeture). */
@@ -201,6 +203,7 @@ function Composer({
   const cancelRef = useRef(false);
   const lastTyping = useRef(0);
   const [emojis, setEmojis] = useState(false);
+  const [expiresInHours, setExpiresInHours] = useState(0);
 
   useEffect(() => {
     const reply = (e: Event) => {
@@ -238,7 +241,7 @@ function Composer({
   function submit() {
     const body = text.trim();
     if (!body) return;
-    onSend({ kind: "text", body });
+    onSend({ kind: "text", body, expiresInHours });
     setEmojis(false);
     setText("");
   }
@@ -258,7 +261,7 @@ function Composer({
     if (!file) return;
     try {
       const url = await imageToDataUrl(file);
-      onSend({ kind: "image", mediaUrl: url, body: null, mediaName: unique.current ? "vue-unique" : null });
+      onSend({ kind: "image", mediaUrl: url, body: null, mediaName: unique.current ? "vue-unique" : null, expiresInHours });
     } catch (e) {
       notify((e as Error).message);
     }
@@ -269,7 +272,7 @@ function Composer({
     notify("Préparation de la vidéo… restez dans cette discussion.");
     try {
       const url = await preparerVideo(file);
-      onSend({ kind: "document", mediaUrl: url, mediaName: unique.current ? "vue-unique" : "video", mediaSize: Math.round(url.length * 0.75) });
+      onSend({ kind: "document", mediaUrl: url, mediaName: unique.current ? "vue-unique" : "video", mediaSize: Math.round(url.length * 0.75), expiresInHours });
     } catch {
       notify("Vidéo non lisible ou trop lourde.");
     }
@@ -284,6 +287,7 @@ function Composer({
         mediaUrl: url,
         mediaName: file.name,
         mediaSize: file.size,
+        expiresInHours,
       });
     } catch (e) {
       notify((e as Error).message);
@@ -313,7 +317,7 @@ function Composer({
         });
         void blobToDataURL(blob)
           .then((url) => {
-            onSend({ kind: "voice", mediaUrl: url, durationMs: duration });
+            onSend({ kind: "voice", mediaUrl: url, durationMs: duration, expiresInHours });
           })
           .catch(() => notify("Enregistrement audio impossible."))
           .finally(() => setRecording(false));
@@ -444,6 +448,17 @@ function Composer({
           </div>
         )}
         <button type="button" aria-label="Emojis" aria-expanded={emojis} onClick={() => setEmojis((v) => !v)} className="h-11 w-9 shrink-0 text-2xl">😊</button>
+        <select
+          aria-label="Expiration du message"
+          value={expiresInHours}
+          onChange={(e) => setExpiresInHours(Number(e.target.value))}
+          className="h-11 max-w-[92px] shrink-0 rounded-xl border border-line bg-raised px-1 text-[11px] text-muted outline-none focus:border-clay"
+        >
+          <option value={0}>Durée ∞</option>
+          <option value={1}>1 heure</option>
+          <option value={24}>24 heures</option>
+          <option value={168}>7 jours</option>
+        </select>
         <textarea
           rows={1}
           value={text}
