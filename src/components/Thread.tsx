@@ -716,6 +716,8 @@ export function Thread({
   const [groupState, setGroupState] = useState<{ admin: boolean; muted: boolean; membres: { id: string; name: string; role: "admin" | "member" }[] } | null>(null);
   const [groupPhone, setGroupPhone] = useState("");
   const [groupBusy, setGroupBusy] = useState(false);
+  const [inviteLink, setInviteLink] = useState("");
+  const [inviteBusy, setInviteBusy] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const isGroup = conversation?.type === "group";
@@ -747,6 +749,7 @@ export function Thread({
     setGroupPanel(false);
     setGroupState(null);
     setGroupPhone("");
+    setInviteLink("");
   }, [conversation?.id]);
 
   useEffect(() => {
@@ -761,6 +764,22 @@ export function Thread({
       .catch((error) => notify((error as Error).message));
     return () => { cancelled = true; };
   }, [groupPanel, conversation?.id, isGroup, notify]);
+
+  async function inviteAction(action: "create" | "revoke") {
+    if (!conversation || inviteBusy) return;
+    setInviteBusy(true);
+    try {
+      const res = await fetch("/api/invites", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, conversationId: conversation.id }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Gestion du lien impossible.");
+      setInviteLink(data.url ?? "");
+      if (action === "create" && data.url) {
+        try { await navigator.clipboard.writeText(data.url); notify("Lien créé et copié. Valable 7 jours, jusqu’à 100 utilisations."); }
+        catch { notify("Lien créé. Copiez-le depuis le champ."); }
+      } else notify("Lien d’invitation révoqué.");
+    } catch (error) { notify((error as Error).message); }
+    finally { setInviteBusy(false); }
+  }
 
   async function groupAction(action: "mute" | "add" | "remove" | "admin", id?: string) {
     if (!conversation || groupBusy) return;
@@ -922,6 +941,7 @@ export function Thread({
           <section className="max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-line bg-panel p-5 shadow-2xl">
             <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="text-lg font-bold">Gestion du groupe</h2><p className="text-xs text-muted">{conversation.members.length} membres · {title}</p></div><button type="button" onClick={() => setGroupPanel(false)} className="rounded-full p-2 hover:bg-bg2" aria-label="Fermer"><X size={19} /></button></div>
             <button type="button" disabled={groupBusy} onClick={() => void groupAction("mute")} className="mb-4 flex w-full items-center justify-between rounded-xl border border-line px-3 py-3 text-sm font-semibold hover:bg-bg2"><span>{groupState?.muted ? "Réactiver les notifications" : "Mettre en sourdine"}</span><span className="text-xs text-muted">{groupState?.muted ? "Désactivées" : "Activées"}</span></button>
+            {groupState?.admin && <div className="mb-4 rounded-xl border border-line p-3"><p className="mb-2 text-sm font-semibold">Lien d’invitation</p><p className="mb-2 text-xs text-muted">Partagez un lien valable 7 jours, limité à 100 utilisations. Vous pouvez le révoquer à tout moment.</p><div className="flex gap-2"><button type="button" disabled={inviteBusy} onClick={() => void inviteAction("create")} className="flex-1 rounded-lg bg-clay px-3 py-2 text-sm font-semibold text-white disabled:opacity-40">{inviteBusy ? "Patientez…" : "Créer / renouveler le lien"}</button><button type="button" disabled={inviteBusy} onClick={() => void inviteAction("revoke")} className="rounded-lg border border-line px-3 py-2 text-sm hover:bg-bg2 disabled:opacity-40">Révoquer</button></div>{inviteLink && <div className="mt-2 flex gap-2"><input readOnly value={inviteLink} onFocus={(e) => e.currentTarget.select()} className="min-w-0 flex-1 rounded-lg border border-line bg-raised px-2 py-2 text-xs" /><button type="button" onClick={() => void navigator.clipboard.writeText(inviteLink).then(() => notify("Lien copié."), () => notify("Copie impossible sur ce navigateur."))} className="rounded-lg border border-line px-3 py-2 text-xs font-semibold"><Copy size={14} /></button></div>}</div>}
             {groupState?.admin && <div className="mb-4 rounded-xl border border-line p-3"><p className="mb-2 text-sm font-semibold">Ajouter un membre par numéro</p><div className="flex gap-2"><input value={groupPhone} onChange={(e) => setGroupPhone(e.target.value)} placeholder="Numéro de téléphone" className="min-w-0 flex-1 rounded-lg border border-line bg-raised px-3 py-2 text-sm outline-none focus:border-clay" /><button type="button" disabled={groupBusy || groupPhone.trim().length < 5} onClick={() => void groupAction("add")} className="rounded-lg bg-clay px-3 py-2 text-sm font-semibold text-white disabled:opacity-40">Ajouter</button></div></div>}
             <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">Participants</p>
             <div className="space-y-2">{(groupState?.membres ?? conversation.members.map((m) => ({ id: m.id, name: m.name, role: m.role }))).map((m) => <div key={m.id} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2.5"><span className="min-w-0 flex-1 truncate text-sm font-medium">{m.name}{m.id === me.id ? " (vous)" : ""}</span><span className="text-xs text-muted">{m.role === "admin" ? "Admin" : "Membre"}</span>{groupState?.admin && m.id !== me.id && m.role !== "admin" && <button type="button" disabled={groupBusy} onClick={() => void groupAction("admin", m.id)} className="rounded-lg border border-line px-2 py-1 text-xs hover:bg-bg2">Promouvoir</button>}{groupState?.admin && m.id !== me.id && <button type="button" disabled={groupBusy} onClick={() => { if (window.confirm("Retirer " + m.name + " du groupe ?")) void groupAction("remove", m.id); }} className="rounded-lg px-2 py-1 text-xs text-red-600 hover:bg-bg2">Retirer</button>}</div>)}</div>
