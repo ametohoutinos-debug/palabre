@@ -73,6 +73,16 @@ export async function requireProfile(): Promise<PublicProfile> {
   return profile;
 }
 
+/** Accès administrateur fermé par défaut : seuls les UUID explicitement configurés côté serveur sont admis. */
+export async function requireAdmin(): Promise<PublicProfile> {
+  const profile = await requireProfile();
+  const allowed = (process.env.PALABRE_ADMIN_IDS ?? "").split(",").map((id) => id.trim()).filter(Boolean);
+  if (!allowed.length || !allowed.includes(profile.id)) {
+    throw new ApiError(403, "Accès réservé à l’administration PALABRE.");
+  }
+  return profile;
+}
+
 /** Règle de sécurité n°1 : on ne rejoint que ses propres conversations. */
 export async function assertMember(conversationId: string, profileId: string) {
   const rows = await db

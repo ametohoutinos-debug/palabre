@@ -68,6 +68,18 @@ export default function App() {
     setTheme(saved === "dark" || saved === "light" ? saved : prefers ? "dark" : "light");
     notifRef.current = localStorage.getItem("palabre-notif") === "1";
     setDataSaver(localStorage.getItem("palabre-economie-donnees") === "1");
+    // Active automatiquement l'économie de données sur les réseaux 2G/Save-Data,
+    // uniquement si l'utilisateur n'a pas encore choisi son réglage.
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string; addEventListener?: (type: string, listener: () => void) => void } }).connection;
+    const adaptNetwork = () => {
+      if (localStorage.getItem("palabre-economie-donnees") !== null) return;
+      if (connection?.saveData || connection?.effectiveType === "slow-2g" || connection?.effectiveType === "2g") {
+        setDataSaver(true);
+        localStorage.setItem("palabre-economie-donnees", "1");
+      }
+    };
+    adaptNetwork();
+    connection?.addEventListener?.("change", adaptNetwork);
   }, []);
 
   useEffect(() => {

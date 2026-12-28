@@ -26,6 +26,8 @@ export const metadata: Metadata = {
   description:
     "Palabre : messagerie instantanée chiffrée, pensée pour les connexions faibles. Discussions privées, groupes, messages vocaux, photos et documents.",
   applicationName: "Palabre",
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "Palabre" },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
@@ -35,7 +37,9 @@ export const viewport: Viewport = {
   ],
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
+  maximumScale: 5,
+  userScalable: true,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
