@@ -172,7 +172,7 @@ export function Call({ conversationId }: { conversationId: string | null }) {
       const payload = await res.json().catch(() => null);
       if (!actif || !Array.isArray(payload?.signals)) return;
       for (const { conversationId: conv, data } of payload.signals) {
-        if (!actif || !data) continue;
+        if (!actif || !data || typeof conv !== "string") continue;
         const a = courant.current;
         if (data.type === "offer" && !a && typeof data.sdp === "string") {
           courant.current = { conv, video: Boolean(data.video), phase: "entrant", offre: data.sdp };
