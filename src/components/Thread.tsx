@@ -836,6 +836,9 @@ export function Thread({
                     <span className="font-mono text-[10px] text-faint tnum">
                       {timeLabel(m.createdAt)}
                     </span>
+                    {m.expiresAt && (
+                      <span title={`Expire le ${new Date(m.expiresAt).toLocaleString()}`} className="text-[10px] text-muted">⏳</span>
+                    )}
                     {mine && <Ticks status={m.status} className="text-faint" />}
                   </div>
                 </div>
