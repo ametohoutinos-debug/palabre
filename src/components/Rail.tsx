@@ -232,7 +232,7 @@ export function Rail({
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Nom ou numéro"
+              placeholder="Nom, numéro ou identifiant PALABRE"
               className="min-w-0 flex-1 bg-transparent py-2.5 text-[14px] outline-none placeholder:text-faint"
             />
             {loading && <span className="font-mono text-[11px] text-faint">…</span>}
