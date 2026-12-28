@@ -768,8 +768,16 @@ export function Thread({
     ...messages,
     ...pending.map((m): MessageView => ({ ...m, expiresAt: m.expiresAt ?? null })),
   ];
-  const filtered = query
-    ? all.filter((m) => (m.body ?? "").toLowerCase().includes(query.toLowerCase()))
+  const normaliserRecherche = (value: string) =>
+    value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase();
+  const termeRecherche = normaliserRecherche(query.trim());
+  const filtered = termeRecherche
+    ? all.filter((m) => {
+        const senderName = conversation.members.find((member) => member.id === m.senderId)?.name ?? "";
+        const typeLabel = m.kind === "image" ? "photo image" : m.kind === "document" ? "document fichier vidéo" : m.kind === "voice" ? "vocal audio" : "message texte";
+        const contenu = [m.body ?? "", m.mediaName ?? "", senderName, typeLabel].join(" ");
+        return normaliserRecherche(contenu).includes(termeRecherche);
+      })
     : all;
 
   useEffect(() => {
