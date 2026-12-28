@@ -156,10 +156,14 @@ export const GET = route(async (req: NextRequest) => {
         profileId: conversationMembers.profileId,
         lastReadAt: conversationMembers.lastReadAt,
         joinedAt: conversationMembers.joinedAt,
+        readReceiptsEnabled: profiles.readReceiptsEnabled,
       })
       .from(conversationMembers)
+      .innerJoin(profiles, eq(conversationMembers.profileId, profiles.id))
       .where(eq(conversationMembers.conversationId, activeId));
-    const recipients = receiptMembers.filter((member) => member.profileId !== me.id);
+    const recipients = receiptMembers.filter(
+      (member) => member.profileId !== me.id && member.readReceiptsEnabled,
+    );
 
     messagesView = rowsMsgs.map((m) => {
       const eligible = recipients.filter((member) => member.joinedAt <= m.createdAt);
