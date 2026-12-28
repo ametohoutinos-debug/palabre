@@ -17,9 +17,16 @@ export const dynamic = "force-dynamic";
 const MAX_MEDIA = 1_400_000; // ~1,4 Mo : rester léger sur connexion faible
 
 function estMentionne(texte: string, nom: string) {
-  const echappe = nom.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\const MAX_MEDIA = 1_400_000; // ~1,4 Mo : rester léger sur connexion faible
-");
-  return new RegExp(`(?:^|\\\\s)@${echappe}(?=$|[\\\\s.,!?;:])`, "iu").test(texte);
+  const source = texte.toLocaleLowerCase();
+  const cible = `@${nom}`.toLocaleLowerCase();
+  let index = source.indexOf(cible);
+  while (index !== -1) {
+    const avant = index === 0 || /\\s/.test(texte[index - 1]);
+    const apres = texte[index + cible.length];
+    if (avant && (!apres || /[\\s.,!?;:]/.test(apres))) return true;
+    index = source.indexOf(cible, index + cible.length);
+  }
+  return false;
 }
 
 /** Envoi d'un message (texte, photo, document ou message vocal). */
