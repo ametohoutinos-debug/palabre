@@ -785,7 +785,7 @@ export function Thread({
   const scrollRef = useRef<HTMLDivElement>(null);
 
   async function modifierMessage(message: MessageView) {
-    if (!conversation || message.senderId !== me.id || message.kind !== "text") return;
+    if (!conversation || conversation.type !== "group" || message.senderId !== me.id || message.kind !== "text" || message.body === "🚫 Message supprimé") return;
     if (Date.now() - new Date(message.createdAt).getTime() > 15 * 60_000) {
       notify("Modification possible pendant 15 minutes seulement.");
       return;
@@ -1113,7 +1113,7 @@ export function Thread({
                               <Reply size={13} />
                               <span>Répondre</span>
                             </button>
-                            {mine && !((m.body ?? "").startsWith("palabre-poll:v1:")) && Date.now() - new Date(m.createdAt).getTime() <= 15 * 60_000 && (
+                            {mine && isGroup && m.body !== "🚫 Message supprimé" && !((m.body ?? "").startsWith("palabre-poll:v1:")) && Date.now() - new Date(m.createdAt).getTime() <= 15 * 60_000 && (
                               <button type="button" title="Modifier ce message" aria-label="Modifier ce message" onClick={() => void modifierMessage(m)} className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] opacity-50 transition hover:bg-black/5 hover:opacity-100 focus:opacity-100 dark:hover:bg-white/10 sm:opacity-0 sm:group-hover:opacity-100">
                                 <Pencil size={13} />
                                 <span>Modifier</span>
