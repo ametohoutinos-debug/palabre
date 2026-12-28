@@ -299,15 +299,15 @@ function Composer({
   const [emojis, setEmojis] = useState(false);
   const [stickers, setStickers] = useState(false);
   const [expiresInHours, setExpiresInHours] = useState(0);
-  const mentionMatch = isGroup ? text.match(/(?:^|\\s)@([^\\s@]*)$/) : null;
+  const mentionMatch = isGroup ? text.match(/(?:^|\s)@([^\s@]*)$/) : null;
   const mentionSuggestions = mentionMatch
     ? members.filter((member) => member.name.toLowerCase().includes(mentionMatch[1].toLowerCase())).slice(0, 5)
     : [];
   function insertMention(member: { id: string; name: string }) {
-    const match = text.match(/(?:^|\\s)@([^\\s@]*)$/);
+    const match = text.match(/(?:^|\s)@([^\s@]*)$/);
     if (!match) return;
     const prefix = text.slice(0, text.length - match[0].length);
-    setText(`${prefix}${prefix && !/\\s$/.test(prefix) ? " " : ""}@${member.name} `);
+    setText(`${prefix}${prefix && !/\s$/.test(prefix) ? " " : ""}@${member.name} `);
     document.querySelector<HTMLTextAreaElement>("textarea[placeholder='Message…']")?.focus();
   }
 
