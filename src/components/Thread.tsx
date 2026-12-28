@@ -59,6 +59,93 @@ export interface SendPayload {
   expiresInHours?: number;
 }
 
+const STICKER_PREFIX = "palabre-sticker:";
+const STICKER_PRESETS = [
+  {
+    "key": "love",
+    "emoji": "😍",
+    "label": "Amour",
+    "motion": "sticker-pulse"
+  },
+  {
+    "key": "heart",
+    "emoji": "💖",
+    "label": "Cœur",
+    "motion": "sticker-heart"
+  },
+  {
+    "key": "laugh",
+    "emoji": "😂",
+    "label": "Rire",
+    "motion": "sticker-shake"
+  },
+  {
+    "key": "dance",
+    "emoji": "💃",
+    "label": "Danse",
+    "motion": "sticker-dance"
+  },
+  {
+    "key": "cry",
+    "emoji": "😭",
+    "label": "Pleurer",
+    "motion": "sticker-bounce"
+  },
+  {
+    "key": "wow",
+    "emoji": "😱",
+    "label": "Surprise",
+    "motion": "sticker-pop"
+  },
+  {
+    "key": "fire",
+    "emoji": "🔥",
+    "label": "Feu",
+    "motion": "sticker-flicker"
+  },
+  {
+    "key": "party",
+    "emoji": "🥳",
+    "label": "Fête",
+    "motion": "sticker-dance"
+  },
+  {
+    "key": "clap",
+    "emoji": "👏",
+    "label": "Bravo",
+    "motion": "sticker-clap"
+  },
+  {
+    "key": "hug",
+    "emoji": "🤗",
+    "label": "Câlin",
+    "motion": "sticker-heart"
+  },
+  {
+    "key": "cool",
+    "emoji": "😎",
+    "label": "Cool",
+    "motion": "sticker-float"
+  },
+  {
+    "key": "kiss",
+    "emoji": "😘",
+    "label": "Bisou",
+    "motion": "sticker-float"
+  }
+] as const;
+
+function AnimatedSticker({ stickerKey }: { stickerKey: string }) {
+  const sticker = STICKER_PRESETS.find((item) => item.key === stickerKey);
+  if (!sticker) return null;
+  return (
+    <div className="palabre-sticker" role="img" aria-label={`Sticker ${sticker.label}`}>
+      <span className={`palabre-sticker-art ${sticker.motion}`}>{sticker.emoji}</span>
+      <span className="palabre-sticker-label">{sticker.label}</span>
+    </div>
+  );
+}
+
 /** Brouillons gardés en mémoire seulement (effacés à la fermeture). */
 const brouillons = new Map<string, string>();
 
@@ -454,14 +541,17 @@ function Composer({
           </div>
         )}
         {stickers && (
-          <div className="absolute bottom-full left-2 z-30 mb-2 w-[min(340px,calc(100vw-2rem))] rounded-2xl border border-line bg-raised p-3 shadow-xl">
-            <div className="mb-2 flex items-center justify-between"><p className="text-xs font-semibold text-muted">Stickers Palabre</p><button type="button" onClick={() => setStickers(false)} className="text-xs text-muted">Fermer</button></div>
-            <div className="grid grid-cols-5 gap-2">
-              {["🥰","😂","😍","😭","😘","🤗","🥳","😎","🤩","😴","😇","🤔","😱","🙄","😜","❤️","💖","💔","🔥","👏","🙏","👍","👎","🎉","💯","🌹","🫶","🤝","💪","✨"].map((x) => (
-                <button type="button" key={x} title="Envoyer le sticker" className="rounded-xl bg-bg2 py-2 text-3xl transition-transform hover:scale-110" onClick={() => { onSend({ kind: "text", body: x, expiresInHours }); setStickers(false); setEmojis(false); }}>{x}</button>
+          <div className="absolute bottom-full left-2 z-30 mb-2 w-[min(360px,calc(100vw-1.5rem))] rounded-2xl border border-line bg-raised p-3 shadow-xl">
+            <div className="mb-3 flex items-center justify-between"><div><p className="text-sm font-bold text-ink">Stickers animés</p><p className="text-[11px] text-muted">Choisis une animation à envoyer</p></div><button type="button" onClick={() => setStickers(false)} className="rounded-full px-2 py-1 text-xs text-muted hover:bg-bg2">Fermer</button></div>
+            <div className="grid max-h-[min(48vh,340px)] grid-cols-4 gap-2 overflow-y-auto">
+              {STICKER_PRESETS.map((sticker) => (
+                <button type="button" key={sticker.key} title={`Envoyer : ${sticker.label}`} className="flex min-h-[88px] flex-col items-center justify-center gap-1 rounded-xl border border-line/70 bg-bg2 px-1 py-2 transition-colors hover:border-clay/60 hover:bg-claysoft" onClick={() => { onSend({ kind: "text", body: `${STICKER_PREFIX}${sticker.key}`, expiresInHours }); setStickers(false); setEmojis(false); }}>
+                  <span className={`text-4xl leading-none ${sticker.motion}`}>{sticker.emoji}</span>
+                  <span className="text-[10px] font-medium text-muted">{sticker.label}</span>
+                </button>
               ))}
             </div>
-            <p className="mt-2 text-[11px] text-faint">Touchez un sticker pour l’envoyer directement.</p>
+            <p className="mt-2 text-[10px] text-faint">L’animation s’affiche chez toi et chez ton correspondant.</p>
           </div>
         )}
         <button type="button" aria-label="Émojis" aria-expanded={emojis} onClick={() => { setEmojis((v) => !v); setStickers(false); }} className="h-11 w-9 shrink-0 text-2xl">😊</button>
@@ -500,9 +590,9 @@ function Composer({
           onClick={() => (text.trim() ? submit() : void startRecording())}
           aria-label={text.trim() ? "Envoyer" : "Enregistrer un message vocal"}
           title={text.trim() ? "Envoyer" : "Message vocal"}
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-clay text-white shadow-md shadow-clay/20 transition-all hover:-translate-y-0.5 hover:bg-claydeep active:translate-y-0"
+          className={`grid h-12 w-12 shrink-0 place-items-center rounded-full border-2 border-white text-white shadow-lg transition-all hover:-translate-y-0.5 active:translate-y-0 ${text.trim() ? "bg-[#0f766e] shadow-[#0f766e]/30 hover:bg-[#115e59]" : "bg-[#087f5b] shadow-[#087f5b]/40 ring-4 ring-[#087f5b]/15 hover:bg-[#066747]"}`}
         >
-          {text.trim() ? <Send size={18} /> : <Mic size={19} />}
+          {text.trim() ? <Send size={19} strokeWidth={2.6} /> : <Mic size={23} strokeWidth={2.7} />}
         </button>
       </div>
     </div>
@@ -741,23 +831,22 @@ export function Thread({
                     className={`flex min-w-0 flex-1 px-1 py-0.5 ${mine ? "justify-end" : "justify-start"}`}
                   >
                     {m.kind === "text" && (
-                      <div
-                        className={`max-w-[min(86%,34rem)] whitespace-pre-wrap break-words rounded-2xl border px-3.5 py-2.5 text-[14.5px] leading-[1.45] shadow-sm ${
-                          mine
-                            ? "rounded-br-md border-transparent bg-[#d9fdd3] text-[#173b2b] dark:bg-[#075e54] dark:text-white"
-                            : "rounded-bl-md border-line bg-white text-[#202c33] dark:bg-[#202c33] dark:text-[#e9edef]"
-                        }`}
-                      >
-                        {isGroup && !mine && sender && (
-                          <span
-                            className="label mb-1 block"
-                            style={{ color: "var(--clay)" }}
-                          >
-                            {sender.name}
-                          </span>
-                        )}
-                        {riche(m.body ?? "")}
-                      </div>
+                      (m.body ?? "").startsWith(STICKER_PREFIX) ? (
+                        <AnimatedSticker stickerKey={(m.body ?? "").slice(STICKER_PREFIX.length)} />
+                      ) : (
+                        <div
+                          className={`max-w-[min(86%,34rem)] whitespace-pre-wrap break-words rounded-2xl border px-3.5 py-2.5 text-[14.5px] leading-[1.45] shadow-sm ${
+                            mine
+                              ? "rounded-br-md border-transparent bg-[#d9fdd3] text-[#173b2b] dark:bg-[#075e54] dark:text-white"
+                              : "rounded-bl-md border-line bg-white text-[#202c33] dark:bg-[#202c33] dark:text-[#e9edef]"
+                          }`}
+                        >
+                          {isGroup && !mine && sender && (
+                            <span className="label mb-1 block" style={{ color: "var(--clay)" }}>{sender.name}</span>
+                          )}
+                          {riche(m.body ?? "")}
+                        </div>
+                      )
                     )}
 
                     {m.kind === "image" && (
