@@ -56,6 +56,34 @@ export interface SendPayload {
   durationMs?: number | null;
 }
 
+/** Brouillons gardés en mémoire seulement (effacés à la fermeture). */
+const brouillons = new Map<string, string>();
+
+async function voirUneFois(id: string, conversationId: string, url: string | null, notify: (m: string) => void) {
+  if (!url) return notify("Photo indisponible");
+  const res = await fetch("/api/messages", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, conversationId, action: "ouvrir" }) }).catch(() => null);
+  if (!res?.ok) return notify("Impossible d'ouvrir la photo");
+  const fond = document.createElement("div");
+  fond.style.cssText = "position:fixed;inset:0;z-index:100;background:#000;display:flex;align-items:center;justify-content:center";
+  const img = document.createElement("img");
+  img.src = url;
+  img.style.cssText = "max-width:100%;max-height:100%";
+  fond.appendChild(img);
+  fond.onclick = () => fond.remove();
+  document.body.appendChild(fond);
+}
+
+/** *gras*, _italique_, ~barré~ et liens cliquables. */
+function riche(t: string) {
+  if (/^(\p{Extended_Pictographic}\uFE0F?){1,3}$/u.test(t)) return <span className="text-6xl leading-tight">{t}</span>;
+  return t.split(/(https?:\/\/\S+|(?<![\p{L}\p{N}])(?:\*[^*\n]+\*|_[^_\n]+_|~[^~\n]+~)(?![\p{L}\p{N}]))/gu).map((x, i) => {
+    if (i % 2 === 0) return x;
+    if (x.startsWith("http")) return <a key={i} href={x} target="_blank" rel="noopener noreferrer" className="underline break-all">{x}</a>;
+    const c = x.slice(1, -1);
+    return x[0] === "*" ? <strong key={i}>{c}</strong> : x[0] === "_" ? <em key={i}>{c}</em> : <s key={i}>{c}</s>;
+  });
+}
+
 function seed(id: string) {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 33 + id.charCodeAt(i)) >>> 0;
@@ -153,11 +181,15 @@ function Composer({
   onSend: (p: SendPayload) => void;
   notify: (m: string) => void;
 }) {
-  const [text, setText] = useState("");
+  const [text, setText] = useState(() => brouillons.get(conversationId) ?? "");
+  useEffect(() => {
+    brouillons.set(conversationId, text);
+  }, [conversationId, text]);
   const [attach, setAttach] = useState(false);
   const [recording, setRecording] = useState(false);
   const [secs, setSecs] = useState(0);
   const photoRef = useRef<HTMLInputElement>(null);
+  const unique = useRef(false);
   const docRef = useRef<HTMLInputElement>(null);
   const recorder = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
@@ -185,6 +217,20 @@ function Composer({
     return () => window.clearInterval(t);
   }, [recording]);
 
+  function sondage() {
+    const q = window.prompt("Question du sondage")?.trim();
+    if (!q) return;
+    const choix = (window.prompt("2 à 4 choix, séparés par des virgules") ?? "").split(",").map((c) => c.trim()).filter(Boolean).slice(0, 4);
+    if (choix.length < 2) return notify("Il faut au moins deux choix.");
+    onSend({ kind: "text", body: `📊 ${q}\n${choix.map((c, i) => `${i + 1}️⃣ ${c}`).join("\n")}` });
+  }
+
+  function contact() {
+    const nom = window.prompt("Nom du contact à partager")?.trim();
+    const tel = nom && window.prompt("Son numéro de téléphone")?.trim();
+    if (nom && tel) onSend({ kind: "text", body: `👤 Contact\n${nom}\n${tel}` });
+  }
+
   function submit() {
     const body = text.trim();
     if (!body) return;
@@ -208,7 +254,7 @@ function Composer({
     if (!file) return;
     try {
       const url = await imageToDataUrl(file);
-      onSend({ kind: "image", mediaUrl: url, body: null });
+      onSend({ kind: "image", mediaUrl: url, body: null, mediaName: unique.current ? "vue-unique" : null });
     } catch (e) {
       notify((e as Error).message);
     }
@@ -339,9 +385,12 @@ function Composer({
             <div className="fixed inset-0 z-10" onClick={() => setAttach(false)} />
             <div className="absolute bottom-12 left-0 z-20 w-56 overflow-hidden rounded-2xl border border-line bg-panel py-1.5 shadow-xl anim-sheet">
               {[
-                { label: "Photo", icon: <Camera size={16} />, run: () => photoRef.current?.click() },
+                { label: "Photo", icon: <Camera size={16} />, run: () => { unique.current = false; photoRef.current?.click(); } },
+                { label: "Photo vue unique", icon: <span>👁</span>, run: () => { unique.current = true; photoRef.current?.click(); } },
                 { label: "Document", icon: <FileText size={16} />, run: () => docRef.current?.click() },
                 { label: "Message vocal", icon: <Mic size={16} />, run: () => void startRecording() },
+                { label: "Sondage", icon: <span>📊</span>, run: sondage },
+                { label: "Contact", icon: <span>👤</span>, run: contact },
               ].map((item) => (
                 <button
                   key={item.label}
@@ -656,7 +705,7 @@ export function Thread({
                             {sender.name}
                           </span>
                         )}
-                        {m.body}
+                        {riche(m.body ?? "")}
                       </div>
                     )}
 
@@ -666,7 +715,11 @@ export function Thread({
                           mine ? "border-clay/40" : "border-line"
                         }`}
                       >
-                        {m.mediaUrl ? (
+                        {m.mediaName === "vue-unique" ? (
+                          <button type="button" disabled={mine} className="px-4 py-3 text-[14px]" onClick={() => voirUneFois(m.id, m.conversationId, m.mediaUrl, notify)}>
+                            👁 {mine ? "Photo à vue unique envoyée" : "Voir la photo (une seule fois)"}
+                          </button>
+                        ) : m.mediaUrl ? (
                           <button
                             type="button"
                             onClick={() => m.mediaUrl && window.open(m.mediaUrl, "_blank")}
@@ -694,7 +747,9 @@ export function Thread({
                     )}
 
                     {m.kind === "document" &&
-                      (m.mediaUrl ? (
+                      (m.mediaUrl?.startsWith("data:video/") ? (
+                        <video src={m.mediaUrl} controls playsInline preload="metadata" className="max-h-80 w-[min(80%,22rem)] rounded-2xl bg-black" />
+                      ) : m.mediaUrl ? (
                         <a
                           href={m.mediaUrl}
                           download={m.mediaName ?? "document"}
@@ -744,7 +799,7 @@ export function Thread({
         </div>
       </div>
 
-      <Composer conversationId={conversation.id} onSend={onSend} notify={notify} />
+      <Composer key={conversation.id} conversationId={conversation.id} onSend={onSend} notify={notify} />
 
       {/* Signalement */}
       {reporting && (

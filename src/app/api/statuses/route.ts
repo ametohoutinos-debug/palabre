@@ -33,7 +33,7 @@ export const POST = route(async (req: NextRequest) => {
   const me = await requireProfile();
   const b = await req.json().catch(() => ({}));
   const text = String(b.text ?? "").trim().slice(0, 500);
-  const image = typeof b.image === "string" && b.image.startsWith("data:image/") && b.image.length < 700_000 ? b.image : null;
+  const image = typeof b.image === "string" && ((b.image.startsWith("data:image/") && b.image.length < 700_000) || (b.image.startsWith("data:video/") && b.image.length < 1_400_000)) ? b.image : null;
   if (!text && !image) throw new ApiError(400, "Statut vide.");
   await db.insert(statuses).values({ profileId: me.id, text, image });
   return json({ ok: true });

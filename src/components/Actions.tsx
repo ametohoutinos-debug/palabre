@@ -36,7 +36,7 @@ export function Actions({ m, me, notify }: { m: MessageView; me: string; notify:
   if (efface) return null;
   return (
     <div className="flex items-center gap-1">
-      {Object.values(reactions).length > 0 && <span className="rounded-full border border-line bg-bubble px-2 text-[13px]">{Object.values(reactions).join("")}</span>}
+      {Object.values(reactions).length > 0 && <span className="rounded-full border border-line bg-bubble px-2 text-[13px]">{m.body?.startsWith("📊") ? [...new Set(Object.values(reactions))].map((r) => `${r} ${Object.values(reactions).filter((x) => x === r).length}`).join("  ") : Object.values(reactions).join("")}</span>}
       <button type="button" aria-label="Actions du message" className="px-2 text-lg text-faint" onClick={() => setOpen(true)}>⋯</button>
       {open && (
         <div role="dialog" aria-modal="true" className="fixed inset-0 z-[70] flex items-end justify-center bg-black/50 p-3 sm:items-center" onClick={fermer}>
@@ -54,13 +54,13 @@ export function Actions({ m, me, notify }: { m: MessageView; me: string; notify:
             ) : (
               <>
                 <div className="flex justify-around pb-2 text-2xl">
-                  {["👍", "❤️", "😂", "😮", "😢", "🙏"].map((r) => (
+                  {(m.body?.startsWith("📊") ? ["1️⃣", "2️⃣", "3️⃣", "4️⃣"].slice(0, m.body.split("\n").length - 1) : ["👍", "❤️", "😂", "😮", "😢", "🙏"]).map((r) => (
                     <button key={r} onClick={() => agir("react", { emoji: r })}>{r}</button>
                   ))}
                 </div>
                 {m.kind === "text" && <button className={btn} onClick={() => { fermer(); window.dispatchEvent(new CustomEvent("palabre:reply", { detail: m.body })); }}>Répondre</button>}
                 {m.kind === "text" && <button className={btn} onClick={() => { fermer(); void navigator.clipboard.writeText(m.body ?? "").then(() => notify("Message copié")); }}>Copier</button>}
-                <button className={btn} onClick={() => void transferer()}>Transférer</button>
+                {m.mediaName !== "vue-unique" && <button className={btn} onClick={() => void transferer()}>Transférer</button>}
                 {m.kind === "text" && <button className={btn} onClick={() => {
                   const l = JSON.parse(localStorage.getItem("palabre-favoris") ?? "[]").filter((f: { id: string }) => f.id !== m.id);
                   localStorage.setItem("palabre-favoris", JSON.stringify([{ id: m.id, conv: m.conversationId, body: m.body }, ...l].slice(0, 100)));

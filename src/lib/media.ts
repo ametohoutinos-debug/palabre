@@ -36,11 +36,11 @@ export async function imageToDataUrl(file: File): Promise<string> {
   return out;
 }
 
-export const MAX_ATTACHMENT = 1_400_000;
+export const MAX_ATTACHMENT = 1_000_000;
 
 export async function documentToDataUrl(file: File): Promise<string> {
   if (file.size > MAX_ATTACHMENT) {
-    throw new Error(`« ${file.name} » dépasse 1,4 Mo pour cette démonstration.`);
+    throw new Error(`« ${file.name} » dépasse 1 Mo. Choisissez un fichier ou une vidéo plus courte.`);
   }
   return readAsDataURL(file);
 }
