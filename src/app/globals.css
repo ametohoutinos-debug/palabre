@@ -256,3 +256,25 @@
 @supports(padding:max(0px)){.safe-bottom{padding-bottom:max(0.75rem,env(safe-area-inset-bottom))}}
 button{-webkit-tap-highlight-color:transparent}
 
+
+/* Stickers animés Palabre */
+@keyframes stickerBounce{0%,100%{transform:translateY(0) scale(1)}35%{transform:translateY(-13px) scale(1.12)}65%{transform:translateY(2px) scale(.96)}}
+@keyframes stickerHeart{0%,100%{transform:scale(1) rotate(-5deg)}25%{transform:scale(1.2) rotate(8deg)}50%{transform:scale(1.04) rotate(-7deg)}75%{transform:scale(1.16) rotate(5deg)}}
+@keyframes stickerShake{0%,100%{transform:rotate(0)}15%,45%,75%{transform:rotate(-12deg)}30%,60%,90%{transform:rotate(12deg)}}
+@keyframes stickerDance{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-7px) rotate(-14deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(-7px) rotate(14deg)}}
+@keyframes stickerPop{0%,100%{transform:scale(1)}45%{transform:scale(1.3)}65%{transform:scale(.92)}}
+@keyframes stickerFlicker{0%,100%{transform:scale(1) rotate(-3deg);filter:brightness(1)}50%{transform:scale(1.12) rotate(4deg);filter:brightness(1.25)}}
+@keyframes stickerFloat{0%,100%{transform:translateY(3px) rotate(-4deg)}50%{transform:translateY(-8px) rotate(4deg)}}
+@keyframes stickerClap{0%,100%{transform:scaleX(1) rotate(0)}25%{transform:scaleX(.82) rotate(-9deg)}50%{transform:scaleX(1.08) rotate(8deg)}75%{transform:scaleX(.9) rotate(-5deg)}}
+.sticker-bounce{animation:stickerBounce 1.05s ease-in-out infinite}
+.sticker-heart{animation:stickerHeart 1.15s ease-in-out infinite}
+.sticker-shake{animation:stickerShake .75s ease-in-out infinite}
+.sticker-dance{animation:stickerDance .9s ease-in-out infinite}
+.sticker-pop{animation:stickerPop 1s ease-in-out infinite}
+.sticker-flicker{animation:stickerFlicker .8s ease-in-out infinite}
+.sticker-float{animation:stickerFloat 1.5s ease-in-out infinite}
+.sticker-clap{animation:stickerClap .7s ease-in-out infinite}
+.palabre-sticker{display:flex;min-width:112px;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:3px 8px}
+.palabre-sticker-art{display:inline-block;font-size:clamp(3.7rem,12vw,5.2rem);line-height:1.12;transform-origin:center}
+.palabre-sticker-label{font-size:10px;font-weight:600;letter-spacing:.04em;color:var(--faint)}
+@media(prefers-reduced-motion:reduce){.sticker-bounce,.sticker-heart,.sticker-shake,.sticker-dance,.sticker-pop,.sticker-flicker,.sticker-float,.sticker-clap{animation:none!important}}
