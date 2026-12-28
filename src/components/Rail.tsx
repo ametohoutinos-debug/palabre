@@ -2,6 +2,7 @@
 
 import {
   FileText,
+  Mail,
   Image as ImageIcon,
   Mic,
   Search,
@@ -24,6 +25,7 @@ export function Rail({
   conversations,
   activeId,
   onSelect,
+  onMarkUnread,
   onOpenContact,
   onNewGroup,
   blocked,
@@ -36,6 +38,7 @@ export function Rail({
   conversations: ConversationView[];
   activeId: string | null;
   onSelect: (id: string) => void;
+  onMarkUnread: (id: string) => void;
   onOpenContact: (p: PublicProfile) => void;
   onNewGroup: () => void;
   blocked: PublicProfile[];
@@ -160,59 +163,65 @@ export function Rail({
             const online = !isGroup && !!other?.online;
             const typing = anyTyping(c);
             return (
-              <button
+              <div
                 key={c.id}
-                type="button"
-                onClick={() => onSelect(c.id)}
-                className={`anim-row relative flex w-full items-start gap-3 border-b border-line px-4 py-3 text-left transition-colors ${
-                  isActive ? "bg-bg2" : "hover:bg-bg2/60"
-                }`}
+                className={`anim-row relative flex items-stretch gap-1 border-b border-line px-2 transition-colors ${isActive ? "bg-bg2" : "hover:bg-bg2/60"}`}
                 style={{ animationDelay: `${Math.min(i, 12) * 35}ms` }}
               >
-                {isActive && (
-                  <span className="absolute inset-y-0 left-0 w-[3px] bg-clay" />
+                {isActive && <span className="absolute inset-y-0 left-0 w-[3px] bg-clay" />}
+                <button
+                  type="button"
+                  onClick={() => onSelect(c.id)}
+                  className="flex min-w-0 flex-1 items-start gap-3 px-2 py-3 text-left"
+                >
+                  <Avatar
+                    name={title}
+                    seed={c.id}
+                    photoUrl={isGroup ? c.photoUrl : other?.photoUrl}
+                    group={isGroup}
+                    size={46}
+                    online={online}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline gap-2">
+                      <span className="truncate text-[15px] font-semibold leading-tight">{title}</span>
+                      <span className="ml-auto shrink-0 font-mono text-[10px] text-faint tnum">
+                        {c.lastMessage ? listStamp(c.lastMessage.createdAt) : ""}
+                      </span>
+                    </span>
+                    <span className="mt-1.5 flex items-center gap-2">
+                      {typing ? (
+                        <span className="inline-flex items-center gap-1.5 text-[13px] text-clay">
+                          en train d'écrire <Dots className="text-clay" />
+                        </span>
+                      ) : (
+                        <span className="flex min-w-0 items-center gap-1.5 text-[13.5px] text-muted">
+                          {c.lastMessage && c.lastMessage.kind !== "text" && (
+                            <span className="shrink-0 text-faint"><PreviewIcons kind={c.lastMessage.kind} /></span>
+                          )}
+                          <span className="truncate">{preview(c)}</span>
+                        </span>
+                      )}
+                      {c.unread > 0 && (
+                        <span className="ml-auto inline-flex min-w-[20px] shrink-0 items-center justify-center rounded-full bg-clay px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white tnum">
+                          {c.unread}
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                </button>
+                {!isActive && c.unread === 0 && !!c.lastMessage && c.lastMessage.senderId !== me.id && (
+                  <button
+                    type="button"
+                    title="Marquer comme non lu"
+                    aria-label={`Marquer la discussion avec ${title} comme non lue`}
+                    onClick={() => onMarkUnread(c.id)}
+                    className="my-auto grid h-9 w-9 shrink-0 place-items-center rounded-full text-faint transition-colors hover:bg-claysoft hover:text-clay"
+                  >
+                    <Mail size={17} />
+                  </button>
                 )}
-                <Avatar
-                  name={title}
-                  seed={c.id}
-                  photoUrl={isGroup ? c.photoUrl : other?.photoUrl}
-                  group={isGroup}
-                  size={46}
-                  online={online}
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-baseline gap-2">
-                    <span className="truncate text-[15px] font-semibold leading-tight">
-                      {title}
-                    </span>
-                    <span className="ml-auto shrink-0 font-mono text-[10px] text-faint tnum">
-                      {c.lastMessage ? listStamp(c.lastMessage.createdAt) : ""}
-                    </span>
-                  </span>
-                  <span className="mt-1.5 flex items-center gap-2">
-                    {typing ? (
-                      <span className="inline-flex items-center gap-1.5 text-[13px] text-clay">
-                        en train d'écrire
-                        <Dots className="text-clay" />
-                      </span>
-                    ) : (
-                      <span className="flex min-w-0 items-center gap-1.5 text-[13.5px] text-muted">
-                        {c.lastMessage && c.lastMessage.kind !== "text" && (
-                          <span className="shrink-0 text-faint">
-                            <PreviewIcons kind={c.lastMessage.kind} />
-                          </span>
-                        )}
-                        <span className="truncate">{preview(c)}</span>
-                      </span>
-                    )}
-                    {c.unread > 0 && (
-                      <span className="ml-auto inline-flex min-w-[20px] shrink-0 items-center justify-center rounded-full bg-clay px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white tnum">
-                        {c.unread}
-                      </span>
-                    )}
-                  </span>
-                </span>
-              </button>
+              </div>
             );
           })}
         </div>

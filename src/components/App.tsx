@@ -290,6 +290,22 @@ export default function App() {
     setActiveId(id);
   }, []);
 
+  const markUnread = useCallback(async (id: string) => {
+    try {
+      const res = await fetch("/api/read", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ conversationId: id, action: "unread" }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Impossible de marquer la discussion comme non lue.");
+      notify("Discussion marquée comme non lue.");
+      void sync();
+    } catch (error) {
+      notify((error as Error).message);
+    }
+  }, [notify, sync]);
+
   const openContact = useCallback(
     async (p: PublicProfile) => {
       try {
@@ -473,6 +489,7 @@ export default function App() {
             conversations={trier(conversations, prefs, activeId)}
             activeId={activeId}
             onSelect={openConversation}
+            onMarkUnread={(id) => void markUnread(id)}
             onOpenContact={(p) => void openContact(p)}
             onNewGroup={() => setModal("new-group")}
             blocked={blocked}
