@@ -469,6 +469,20 @@ export function SettingsModal({
         <div className="space-y-2 border-t border-line pt-5">
           <button
             type="button"
+            onClick={async () => {
+              const ok = await fetch("/api/health", { cache: "no-store" }).then((r) => r.ok).catch(() => false);
+              if (!ok) return notify("Connexion nécessaire pour mettre à jour.");
+              notify("Mise à jour en cours…");
+              await (await navigator.serviceWorker?.getRegistration())?.update().catch(() => {});
+              await Promise.all((await caches.keys()).map((c) => caches.delete(c)));
+              window.location.reload();
+            }}
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[14.5px] hover:bg-bg2"
+          >
+            <span className="text-clay">↻</span> Mettre à jour l&apos;application
+          </button>
+          <button
+            type="button"
             onClick={onDossier}
             className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[14.5px] hover:bg-bg2"
           >
