@@ -326,6 +326,21 @@ function Composer({
     if (nom && tel) onSend({ kind: "text", body: `👤 Contact\n${nom}\n${tel}`, expiresInHours });
   }
 
+  function partagerPosition() {
+    if (!navigator.geolocation) return notify("La géolocalisation est indisponible sur cet appareil.");
+    notify("Recherche de votre position…");
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const lat = position.coords.latitude.toFixed(6);
+        const lon = position.coords.longitude.toFixed(6);
+        const lien = `https://www.google.com/maps?q=${lat},${lon}`;
+        onSend({ kind: "text", body: `📍 Ma position actuelle\n${lien}`, expiresInHours });
+        notify("Position envoyée.");
+      },
+      (error) => notify(error.code === error.PERMISSION_DENIED ? "Autorisez la localisation pour partager votre position." : "Position indisponible. Réessayez dans un instant."),
+      { enableHighAccuracy: false, timeout: 12000, maximumAge: 30000 },
+    );
+  }
   function submit() {
     const body = text.trim();
     if (!body) return;
@@ -510,6 +525,7 @@ function Composer({
                 { label: "Message vocal", icon: <Mic size={16} />, run: () => void startRecording() },
                 { label: "Sondage", icon: <span>📊</span>, run: sondage },
                 { label: "Contact", icon: <span>👤</span>, run: contact },
+                { label: "Partager ma position", icon: <span>📍</span>, run: partagerPosition },
                 { label: "Expiration : aucune", icon: <span>∞</span>, run: () => setExpiresInHours(0) },
                 { label: "Expiration : 1 heure", icon: <span>⌛</span>, run: () => setExpiresInHours(1) },
                 { label: "Expiration : 24 heures", icon: <span>⌛</span>, run: () => setExpiresInHours(24) },
