@@ -19,7 +19,7 @@ async function serveursIce(): Promise<RTCIceServer[]> {
   const apiKey = process.env.NEXT_PUBLIC_METERED_TURN_API_KEY?.trim();
 
   if (domaine && apiKey) {
-    const host = domaine.replace(/^https?:\\/\\//, "").replace(/\\/$/, "");
+    const host = domaine.replace(/^https?:[/][/]/, "").replace(/[/]$/, "");
     const res = await fetch(
       `https://${host}/api/v1/turn/credentials?apiKey=${encodeURIComponent(apiKey)}`,
       { cache: "no-store" }
