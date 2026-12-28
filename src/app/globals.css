@@ -292,3 +292,12 @@ button{-webkit-tap-highlight-color:transparent}
   .palabre-composer-row { gap: 3px; }
   .palabre-message-input { padding-left: 8px; padding-right: 8px; }
 }
+
+
+/* Zones de sécurité Android/iOS en mode application installée. */
+@supports (padding: env(safe-area-inset-top)) {
+  .safe-top { padding-top: max(0.5rem, env(safe-area-inset-top)); }
+  .safe-bottom { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+}
+html { min-height: 100%; }
+body { min-height: 100dvh; }
