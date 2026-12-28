@@ -323,7 +323,7 @@ function Composer({
     if (!q) return;
     const choix = (window.prompt("2 à 4 choix, séparés par des virgules") ?? "").split(",").map((c) => c.trim()).filter(Boolean).slice(0, 4);
     if (choix.length < 2) return notify("Il faut au moins deux choix.");
-    onSend({ kind: "text", body: `📊 ${q}\n${choix.map((c, i) => `${i + 1}️⃣ ${c}`).join("\n")}`, expiresInHours });
+    onSend({ kind: "text", body: `palabre-poll:v1:${JSON.stringify({ question: q.slice(0, 180), options: choix.map((c) => c.slice(0, 80)) })}`, expiresInHours });
   }
 
   function contact() {
@@ -943,7 +943,10 @@ export function Thread({
                   <div
                     className={`flex min-w-0 flex-1 px-1 py-0.5 ${mine ? "justify-end" : "justify-start"}`}
                   >
-                    {m.kind === "text" && (
+                    {m.kind === "text" && (m.body ?? "").startsWith("palabre-poll:v1:") && (
+                      <PollBubble m={m} me={me.id} notify={notify} />
+                    )}
+                    {m.kind === "text" && !(m.body ?? "").startsWith("palabre-poll:v1:") && (
                       (m.body ?? "").startsWith(STICKER_PREFIX) ? (
                         <AnimatedSticker stickerKey={(m.body ?? "").slice(STICKER_PREFIX.length)} />
                       ) : (
