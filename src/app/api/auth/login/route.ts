@@ -48,6 +48,8 @@ export const POST = route(async (req: NextRequest) => {
     }
   }
 
+  if (profile.suspendedAt) throw new ApiError(403, "Ce compte est suspendu. Contactez l’administration PALABRE.");
+
   await createSession(profile.id);
   return json({
     ok: true,
