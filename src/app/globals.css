@@ -4,43 +4,43 @@
    Palabre — jetons de design « plaque d'émail » (cour ouest-africaine)
 --------------------------------------------------------------------------- */
 :root {
-  --bg: #eef1f8;
-  --bg-2: #e3e8f4;
-  --panel: #f8f9fd;
-  --raised: #ffffff;
-  --ink: #111630;
-  --muted: #4b5272;
-  --faint: #7b82a3;
-  --line: #dde2f0;
-  --line-strong: #c6cde3;
-  --clay: #4f46e5;
-  --clay-deep: #3730a3;
-  --clay-soft: #e8e7fd;
-  --indigo: #22344f;
+  --bg: #f3f6fa;
+  --bg-2: #e8eef5;
+  --panel: #ffffff;
+  --raised: #fbfdff;
+  --ink: #142235;
+  --muted: #536579;
+  --faint: #8292a5;
+  --line: #e1e8ef;
+  --line-strong: #c5d2df;
+  --clay: #0f766e;
+  --clay-deep: #115e59;
+  --clay-soft: #d9f2ee;
+  --indigo: #17324a;
   --saffron: #e0a03c;
-  --jade: #2f7d62;
+  --jade: #16845b;
   --bubble: #ffffff;
   --scrim: rgba(23, 19, 15, 0.42);
 }
 
 [data-theme="dark"] {
-  --bg: #0c1020;
-  --bg-2: #12172a;
-  --panel: #141a30;
-  --raised: #241e19;
-  --ink: #eef1ff;
-  --muted: #a3abcd;
-  --faint: #747c9f;
-  --line: #252c48;
-  --line-strong: #353e62;
-  --clay: #6d64f5;
-  --clay-deep: #8b84ff;
-  --clay-soft: #22234a;
-  --indigo: #8fb0d8;
+  --bg: #0b1420;
+  --bg-2: #101d2c;
+  --panel: #111f30;
+  --raised: #192a3d;
+  --ink: #edf5fb;
+  --muted: #a8bac9;
+  --faint: #8298aa;
+  --line: #26394b;
+  --line-strong: #3a5267;
+  --clay: #2dd4bf;
+  --clay-deep: #5eead4;
+  --clay-soft: #153c3d;
+  --indigo: #9bbbd2;
   --saffron: #edb45c;
-  --jade: #4fa98a;
+  --jade: #4adea6;
   --bubble: #1c2340;
-  --scrim: rgba(10, 8, 6, 0.55);
+  --scrim: rgba(3, 10, 17, 0.62);
 }
 
 @theme inline {
@@ -251,4 +251,8 @@
   }
 }
 
-.chat-bg{background-image:radial-gradient(var(--line-strong) 1px,transparent 1.5px);background-size:22px 22px}
+.chat-bg{background-color:var(--bg);background-image:radial-gradient(circle at 12% 12%,color-mix(in srgb,var(--clay) 7%,transparent),transparent 38%),radial-gradient(var(--line-strong) 1px,transparent 1.5px);background-size:auto,22px 22px}
+@media(max-width:420px){.composer-expiry{display:none}}
+@supports(padding:max(0px)){.safe-bottom{padding-bottom:max(0.75rem,env(safe-area-inset-bottom))}}
+button{-webkit-tap-highlight-color:transparent}
+
