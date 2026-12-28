@@ -7,6 +7,7 @@ import {
   conversationMembers,
   conversations,
   messages,
+  profiles,
 } from "@/db/schema";
 import { ApiError, assertMember, json, requireProfile, route } from "@/lib/server";
 import type { Kind, MessageView, MsgStatus } from "@/lib/types";
@@ -14,6 +15,19 @@ import type { Kind, MessageView, MsgStatus } from "@/lib/types";
 export const dynamic = "force-dynamic";
 
 const MAX_MEDIA = 1_400_000; // ~1,4 Mo : rester léger sur connexion faible
+
+function estMentionne(texte: string, nom: string) {
+  const source = texte.toLocaleLowerCase();
+  const cible = `@${nom}`.toLocaleLowerCase();
+  let index = source.indexOf(cible);
+  while (index !== -1) {
+    const avant = index === 0 || texte[index - 1].trim() === "";
+    const apres = texte[index + cible.length];
+    if (avant && (!apres || apres.trim() === "" || ".,!?;:".includes(apres))) return true;
+    index = source.indexOf(cible, index + cible.length);
+  }
+  return false;
+}
 
 /** Envoi d'un message (texte, photo, document ou message vocal). */
 export const POST = route(async (req: NextRequest) => {
@@ -123,10 +137,26 @@ export const POST = route(async (req: NextRequest) => {
   // La notification est déclenchée après l'enregistrement, sans retarder
   // la réponse HTTP qui confirme l'envoi du message.
   void db
-    .select()
+    .select({
+      profileId: conversationMembers.profileId,
+      muted: conversationMembers.muted,
+      name: profiles.name,
+    })
     .from(conversationMembers)
+    .innerJoin(profiles, eq(conversationMembers.profileId, profiles.id))
     .where(and(eq(conversationMembers.conversationId, conversationId), ne(conversationMembers.profileId, me.id)))
-    .then((destinataires) => notifier(destinataires.filter((d) => !d.muted).map((d) => d.profileId), "Nouveau message"))
+    .then(async (destinataires) => {
+      const actifs = destinataires.filter((d) => !d.muted);
+      const mentions = conv.type === "group" && kind === "text"
+        ? actifs.filter((d) => estMentionne(text, d.name))
+        : [];
+      const idsMentionnes = new Set(mentions.map((d) => d.profileId));
+      const autres = actifs.filter((d) => !idsMentionnes.has(d.profileId));
+      await Promise.all([
+        notifier(mentions.map((d) => d.profileId), `Vous avez été mentionné dans ${conv.title || "un groupe"}`),
+        notifier(autres.map((d) => d.profileId), "Nouveau message"),
+      ]);
+    })
     .catch((error) => console.error("[push:dispatch]", error));
   return json({ message: view });
 });
