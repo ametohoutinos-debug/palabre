@@ -5,7 +5,8 @@ import { Statuts } from "./Statuts";
 import { fetchChiffre } from "@/lib/e2e";
 import { Call } from "@/components/Call";
 import { Notify } from "@/components/Notify";
-import { Moon, Settings as SettingsIcon, Sun } from "lucide-react";
+import { Moon, Settings as SettingsIcon, Star, Sun } from "lucide-react";
+import { Favorites } from "./Favorites";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
@@ -38,6 +39,7 @@ export default function App() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [tab, setTab] = useState<"discussions" | "contacts">("discussions");
   const [modal, setModal] = useState<ModalName>(null);
+  const [favoritesOpen, setFavoritesOpen] = useState(false);
   const [welcome, setWelcome] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [toast, setToast] = useState<string | null>(null);
@@ -428,6 +430,9 @@ export default function App() {
           Discussions chiffrées · v1
         </span>
         <div className="ml-auto flex items-center gap-1">
+          <IconBtn label="Messages favoris" onClick={() => setFavoritesOpen(true)}>
+            <Star size={18} />
+          </IconBtn>
           <IconBtn
             label={theme === "light" ? "Passer en mode sombre" : "Passer en mode clair"}
             onClick={() => setTheme(theme === "light" ? "dark" : "light")}
@@ -492,6 +497,7 @@ export default function App() {
       </div>
 
       {!activeId && <Statuts me={me.id} notify={notify} />}
+      {favoritesOpen && <Favorites onClose={() => setFavoritesOpen(false)} onOpen={(id) => { setFavoritesOpen(false); openConversation(id); }} />}
       <Options me={me.id} conversation={conversations.find((c) => c.id === activeId) ?? null} prefs={prefs} setPrefs={setPrefs} notify={notify} />
 
       {modal === "new-group" && (
