@@ -55,6 +55,7 @@ export async function currentProfile(): Promise<PublicProfile | null> {
       photoUrl: profiles.photoUrl,
       readReceiptsEnabled: profiles.readReceiptsEnabled,
       presenceEnabled: profiles.presenceEnabled,
+      suspendedAt: profiles.suspendedAt,
       expiresAt: sessions.expiresAt,
     })
     .from(sessions)
@@ -63,7 +64,8 @@ export async function currentProfile(): Promise<PublicProfile | null> {
     .limit(1);
   const row = rows[0];
   if (!row || row.expiresAt.getTime() < Date.now()) return null;
-  const { expiresAt: _drop, ...profile } = row;
+  if (row.suspendedAt) throw new ApiError(403, "Ce compte est suspendu. Contactez l’administration PALABRE.");
+  const { expiresAt: _drop, suspendedAt: _suspended, ...profile } = row;
   return profile;
 }
 

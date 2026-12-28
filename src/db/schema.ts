@@ -26,6 +26,7 @@ export const profiles = pgTable("profiles", {
   name: text("name").notNull().default("Utilisateur Palabre"),
   about: text("about").notNull().default("Disponible"),
   photoUrl: text("photo_url"),
+  suspendedAt: timestamp("suspended_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -142,6 +143,9 @@ export const reports = pgTable("reports", {
   reportedId: uuid("reported_id").notNull(),
   reason: text("reason").notNull(),
   details: text("details"),
+  status: text("status").notNull().default("pending"),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  reviewedBy: uuid("reviewed_by").references(() => profiles.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

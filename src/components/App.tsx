@@ -213,7 +213,7 @@ export default function App() {
     const t = window.setInterval(() => {
       if (document.hidden) return;
       void sync();
-    }, dataSaver ? 10000 : 2500);
+    }, dataSaver ? 15000 : 5000);
     return () => window.clearInterval(t);
   }, [me?.id, sync, dataSaver]);
 
