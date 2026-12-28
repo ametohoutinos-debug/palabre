@@ -50,6 +50,13 @@ export const POST = route(async (req: NextRequest) => {
     typeof body.durationMs === "number" && Number.isFinite(body.durationMs)
       ? Math.round(body.durationMs)
       : null;
+  const expiresInHours = Number(body.expiresInHours ?? 0);
+  if (![0, 1, 24, 168].includes(expiresInHours)) {
+    throw new ApiError(400, "Durée d’expiration non valide.");
+  }
+  const expiresAt = expiresInHours
+    ? new Date(Date.now() + expiresInHours * 60 * 60 * 1000)
+    : null;
 
   if (kind === "text" && !text) throw new ApiError(400, "Message vide.");
   if (kind !== "text" && !mediaUrl) {
@@ -99,6 +106,7 @@ export const POST = route(async (req: NextRequest) => {
       mediaName,
       mediaSize,
       durationMs,
+      expiresAt,
       status: "sent",
     })
     .returning();
