@@ -25,7 +25,7 @@ export function Actions({ m, me, notify }: { m: MessageView; me: string; notify:
       notify("Pas de connexion");
     }
   }
-  const agir = (action: string, extra: object = {}) => envoyer("PATCH", { conversationId: m.conversationId, id: m.id, action, ...extra });
+  const agir = (action: string, extra: object = {}, ok?: string) => envoyer("PATCH", { conversationId: m.conversationId, id: m.id, action, ...extra }, ok);
 
   async function transferer() {
     const res = await fetchChiffre("/api/sync", { cache: "no-store" }).catch(() => null);
