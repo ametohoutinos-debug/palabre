@@ -640,7 +640,10 @@ export function Thread({
   const someoneTyping =
     !!conversation && conversation.members.some((m) => m.typing && m.id !== me.id);
 
-  const all: (MessageView | PendingMessage)[] = [...messages, ...pending];
+  const all: MessageView[] = [
+    ...messages,
+    ...pending.map((m): MessageView => ({ ...m, expiresAt: m.expiresAt ?? null })),
+  ];
   const filtered = query
     ? all.filter((m) => (m.body ?? "").toLowerCase().includes(query.toLowerCase()))
     : all;
