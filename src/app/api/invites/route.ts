@@ -66,10 +66,10 @@ export const POST = route(async (req: NextRequest) => {
     const [existing] = await tx.select().from(cm).where(and(eq(cm.conversationId, group.id), eq(cm.profileId, me.id))).limit(1);
     if (existing) return { id: group.id, title: group.title ?? "Groupe", alreadyMember: true };
 
-    const blocked = await tx.select().from(blocks).where(or(
-      and(eq(blocks.blockerId, me.id), eq(blocks.blockedId, group.createdBy)),
-      and(eq(blocks.blockerId, group.createdBy), eq(blocks.blockedId, me.id)),
-    )).limit(1);
+    const blocked = await tx.select({ id: blocks.blockerId }).from(blocks).innerJoin(cm, or(
+      and(eq(blocks.blockerId, me.id), eq(blocks.blockedId, cm.profileId)),
+      and(eq(blocks.blockedId, me.id), eq(blocks.blockerId, cm.profileId)),
+    )).where(eq(cm.conversationId, group.id)).limit(1);
     if (blocked.length) throw new ApiError(403, "Vous ne pouvez pas rejoindre ce groupe en raison d’un blocage.");
 
     await tx.insert(cm).values({ conversationId: group.id, profileId: me.id, role: "member" }).onConflictDoNothing();
