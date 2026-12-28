@@ -373,8 +373,8 @@ function Composer({
   }
 
   return (
-    <div className="shrink-0 border-t border-line bg-panel px-3 py-3 sm:px-6">
-      <div className="relative mx-auto flex max-w-3xl items-end gap-2">
+    <div className="shrink-0 border-t border-line bg-panel px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_28px_rgba(15,23,42,0.06)] sm:px-6">
+      <div className="relative mx-auto flex w-full min-w-0 max-w-3xl items-end gap-1.5 sm:gap-2">
         <input
           ref={photoRef}
           type="file"
@@ -412,7 +412,7 @@ function Composer({
         {attach && (
           <>
             <div className="fixed inset-0 z-10" onClick={() => setAttach(false)} />
-            <div className="absolute bottom-12 left-0 z-20 w-56 overflow-hidden rounded-2xl border border-line bg-panel py-1.5 shadow-xl anim-sheet">
+            <div className="absolute bottom-12 left-0 z-20 max-h-[70dvh] w-56 overflow-y-auto rounded-2xl border border-line bg-panel py-1.5 shadow-xl anim-sheet">
               {[
                 { label: "Photo", icon: <Camera size={16} />, run: () => { unique.current = false; photoRef.current?.click(); } },
                 { label: "Photo vue unique", icon: <span>👁</span>, run: () => { unique.current = true; photoRef.current?.click(); } },
@@ -422,6 +422,10 @@ function Composer({
                 { label: "Message vocal", icon: <Mic size={16} />, run: () => void startRecording() },
                 { label: "Sondage", icon: <span>📊</span>, run: sondage },
                 { label: "Contact", icon: <span>👤</span>, run: contact },
+                { label: "Expiration : aucune", icon: <span>∞</span>, run: () => setExpiresInHours(0) },
+                { label: "Expiration : 1 heure", icon: <span>⌛</span>, run: () => setExpiresInHours(1) },
+                { label: "Expiration : 24 heures", icon: <span>⌛</span>, run: () => setExpiresInHours(24) },
+                { label: "Expiration : 7 jours", icon: <span>⌛</span>, run: () => setExpiresInHours(168) },
               ].map((item) => (
                 <button
                   key={item.label}
@@ -452,7 +456,7 @@ function Composer({
           aria-label="Expiration du message"
           value={expiresInHours}
           onChange={(e) => setExpiresInHours(Number(e.target.value))}
-          className="h-11 max-w-[92px] shrink-0 rounded-xl border border-line bg-raised px-1 text-[11px] text-muted outline-none focus:border-clay"
+          className="composer-expiry h-11 max-w-[92px] shrink-0 rounded-xl border border-line bg-raised px-1 text-[11px] text-muted outline-none focus:border-clay"
         >
           <option value={0}>Durée ∞</option>
           <option value={1}>1 heure</option>
@@ -477,20 +481,15 @@ function Composer({
           className="max-h-32 min-h-[44px] min-w-0 flex-1 resize-none rounded-2xl border border-line bg-raised px-4 py-3 text-[15px] leading-snug outline-none transition-colors placeholder:text-faint focus:border-clay"
         />
 
-        {text.trim() ? (
-          <button
-            type="button"
-            onClick={submit}
-            aria-label="Envoyer"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-clay text-white transition-colors hover:bg-claydeep"
-          >
-            <Send size={18} />
-          </button>
-        ) : (
-          <IconBtn label="Message vocal" onClick={() => void startRecording()}>
-            <Mic size={19} />
-          </IconBtn>
-        )}
+        <button
+          type="button"
+          onClick={() => (text.trim() ? submit() : void startRecording())}
+          aria-label={text.trim() ? "Envoyer" : "Enregistrer un message vocal"}
+          title={text.trim() ? "Envoyer" : "Message vocal"}
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-clay text-white shadow-md shadow-clay/20 transition-all hover:-translate-y-0.5 hover:bg-claydeep active:translate-y-0"
+        >
+          {text.trim() ? <Send size={18} /> : <Mic size={19} />}
+        </button>
       </div>
     </div>
   );
