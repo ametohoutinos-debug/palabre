@@ -76,6 +76,7 @@ export const conversationMembers = pgTable(
       .notNull()
       .references(() => profiles.id, { onDelete: "cascade" }),
     role: text("role").notNull().default("member"), // 'admin' | 'member'
+    muted: integer("muted").notNull().default(0),
     lastReadAt: timestamp("last_read_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -100,6 +101,7 @@ export const messages = pgTable(
     body: text("body"),
     mediaUrl: text("media_url"),
     mediaName: text("media_name"),
+    reactions: text("reactions"),
     mediaSize: integer("media_size"),
     durationMs: integer("duration_ms"),
     status: text("status").notNull().default("sent"), // sent | delivered | read
@@ -194,4 +196,12 @@ export const emailCodes = pgTable("email_codes", {
   codeHash: text("code_hash").notNull(),
   attempts: integer("attempts").notNull().default(0),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
+
+export const statuses = pgTable("statuses", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  profileId: uuid("profile_id").notNull().references(() => profiles.id, { onDelete: "cascade" }),
+  text: text("text").notNull().default(""),
+  image: text("image"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

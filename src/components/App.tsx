@@ -1,5 +1,7 @@
 "use client";
 
+import { Options, trier, usePrefs } from "./Options";
+import { Statuts } from "./Statuts";
 import { fetchChiffre } from "@/lib/e2e";
 import { Call } from "@/components/Call";
 import { Notify } from "@/components/Notify";
@@ -41,6 +43,7 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [offline, setOffline] = useState(false);
+  const [prefs, setPrefs] = usePrefs();
 
   const activeRef = useRef<string | null>(null);
   const meRef = useRef<PublicProfile | null>(null);
@@ -77,6 +80,19 @@ export default function App() {
     }
   }, []);
 
+  /* ouverture sans réseau : on affiche d'abord la dernière copie gardée sur l'appareil */
+  useEffect(() => {
+    void navigator.serviceWorker?.register("/sw.js").catch(() => {});
+    try {
+      const c = JSON.parse(localStorage.getItem("palabre-cache") ?? "null");
+      if (!c?.me) return;
+      setMe(c.me);
+      meRef.current = c.me;
+      setConversations(c.conversations ?? []);
+      setBooted(true);
+    } catch {}
+  }, []);
+
   const sync = useCallback(async () => {
     const conv = activeRef.current;
     const seq = ++seqRef.current;
@@ -86,6 +102,7 @@ export default function App() {
         { cache: "no-store" },
       );
       if (res.status === 401) {
+        localStorage.removeItem("palabre-cache");
         setMe(null);
         meRef.current = null;
         setBooted(true);
@@ -100,6 +117,13 @@ export default function App() {
       meRef.current = data.me;
       setBlocked(data.blocked);
       setConversations(data.conversations);
+      setBooted(true);
+      try {
+        const old = JSON.parse(localStorage.getItem("palabre-cache") ?? "null");
+        const msgs = old?.me?.id === data.me.id ? old.msgs ?? {} : {};
+        if (conv) msgs[conv] = data.messages.slice(-50).map((m) => (m.mediaUrl?.startsWith("data:") ? { ...m, mediaUrl: null } : m));
+        localStorage.setItem("palabre-cache", JSON.stringify({ me: data.me, conversations: data.conversations, msgs }));
+      } catch {}
 
       if (conv) {
         const server = data.messages;
@@ -136,7 +160,13 @@ export default function App() {
       setBooted(true);
     } catch {
       // Connexion faible : on marque l'état et on retentera au prochain battement.
-      if (seq === seqRef.current) setOffline(true);
+      if (seq === seqRef.current) {
+        setOffline(true);
+        try {
+          const saved: MessageView[] = JSON.parse(localStorage.getItem("palabre-cache") ?? "null")?.msgs?.[conv ?? ""] ?? [];
+          if (saved.length) setMessages((prev) => (prev.length ? prev : saved));
+        } catch {}
+      }
     }
   }, [pushNotif]);
 
@@ -327,6 +357,7 @@ export default function App() {
 
   const logout = useCallback(async () => {
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+    localStorage.removeItem("palabre-cache");
     setMe(null);
     meRef.current = null;
     setConversations([]);
@@ -426,7 +457,7 @@ export default function App() {
             me={me}
             tab={tab}
             setTab={setTab}
-            conversations={conversations}
+            conversations={trier(conversations, prefs, activeId)}
             activeId={activeId}
             onSelect={openConversation}
             onOpenContact={(p) => void openContact(p)}
@@ -451,6 +482,9 @@ export default function App() {
           />
         </div>
       </div>
+
+      {!activeId && <Statuts me={me.id} notify={notify} />}
+      <Options me={me.id} conversation={conversations.find((c) => c.id === activeId) ?? null} prefs={prefs} setPrefs={setPrefs} notify={notify} />
 
       {modal === "new-group" && (
         <NewGroupModal

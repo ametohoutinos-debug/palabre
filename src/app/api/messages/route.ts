@@ -114,6 +114,37 @@ export const POST = route(async (req: NextRequest) => {
     .select()
     .from(conversationMembers)
     .where(and(eq(conversationMembers.conversationId, conversationId), ne(conversationMembers.profileId, me.id)));
-  await notifier(destinataires.map((d) => d.profileId), "Nouveau message");
+  await notifier(destinataires.filter((d) => !d.muted).map((d) => d.profileId), "Nouveau message");
   return json({ message: view });
+});
+
+/** Supprimer pour tous, modifier ou réagir. */
+export const PATCH = route(async (req: NextRequest) => {
+  const me = await requireProfile();
+  const b = await req.json().catch(() => ({}));
+  const conversationId = String(b.conversationId ?? "");
+  await assertMember(conversationId, me.id);
+  const [m] = await db.select().from(messages).where(and(eq(messages.id, String(b.id ?? "")), eq(messages.conversationId, conversationId)));
+  if (!m) throw new ApiError(404, "Message introuvable.");
+  const mine = m.senderId === me.id;
+  let set: Partial<typeof messages.$inferInsert>;
+  if (b.action === "react") {
+    const emoji = String(b.emoji ?? "").slice(0, 8);
+    const r = JSON.parse(m.reactions || "{}");
+    if (r[me.id] === emoji) delete r[me.id];
+    else r[me.id] = emoji;
+    set = { reactions: JSON.stringify(r) };
+  } else if (b.action === "delete" && mine) {
+    set = { kind: "text", body: "🚫 Message supprimé", mediaUrl: null, mediaName: null, mediaSize: null, durationMs: null, reactions: null };
+  } else if (b.action === "edit" && mine && m.kind === "text" && m.body !== "🚫 Message supprimé") {
+    if (Date.now() - m.createdAt.getTime() > 15 * 60_000) throw new ApiError(403, "Modification possible pendant 15 minutes seulement.");
+    const text = String(b.body ?? "").slice(0, 24000);
+    const [conv] = await db.select().from(conversations).where(eq(conversations.id, conversationId));
+    if (!text || (conv.type === "private" && !text.startsWith("e2e1:"))) throw new ApiError(400, "Message non valide.");
+    set = { body: text };
+  } else {
+    throw new ApiError(403, "Action non autorisée.");
+  }
+  const [row] = await db.update(messages).set(set).where(eq(messages.id, m.id)).returning();
+  return json({ message: { ...row, createdAt: row.createdAt.toISOString() } });
 });

@@ -61,18 +61,6 @@ export function Auth({ onDone }: { onDone: (profile: PublicProfile, isNew: boole
           Numéro de téléphone
           <input type="tel" required autoComplete="tel" placeholder="90 12 34 56" value={phone} onChange={(e) => setPhone(e.target.value)} className={champ} />
         </label>
-        {register && (
-          <label className="block text-sm">
-            Adresse e-mail
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={champ} />
-          </label>
-        )}
-        {register && attente && (
-          <label className="block text-sm">
-            Code reçu par e-mail
-            <input required inputMode="numeric" value={emailCode} onChange={(e) => setEmailCode(e.target.value)} className={champ} />
-          </label>
-        )}
         {oubli && (
           <label className="block text-sm">
             Code de récupération

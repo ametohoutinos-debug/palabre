@@ -46,6 +46,7 @@ export interface MessageView {
   mediaName: string | null;
   mediaSize: number | null;
   durationMs: number | null;
+  reactions?: string | null;
   status: MsgStatus;
   createdAt: string;
 }

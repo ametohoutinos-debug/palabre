@@ -3,7 +3,6 @@ import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { db } from "@/db";
 import { profiles, sessions } from "@/db/schema";
-import { envoyerCode, verifierCode } from "@/lib/email";
 import { ApiError, createSession, json, normalizePhone, route } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
@@ -29,17 +28,7 @@ export const POST = route(async (req: NextRequest) => {
   const isNew = Boolean(body.register);
   if (isNew) {
     if (profile) throw new ApiError(409, "Ce numéro a déjà un compte. Connectez-vous.");
-    // Vérification de l'e-mail, active dès que la clé Brevo est configurée.
-    let email: string | null = null;
-    if (process.env.BREVO_API_KEY) {
-      email = String(body.email ?? "").trim().toLowerCase();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ApiError(400, "Adresse e-mail invalide.");
-      if (!body.emailCode) {
-        await envoyerCode(phone, email);
-        return json({ needCode: true });
-      }
-      await verifierCode(phone, email, String(body.emailCode).trim());
-    }
+    const email = null;
     code = randomBytes(8).toString("hex");
     [profile] = await db.insert(profiles).values({ phone, email, passwordHash: hacher(password), recoveryHash: hacher(code) }).returning();
   } else {

@@ -1,5 +1,6 @@
 "use client";
 
+import { Actions } from "./Actions";
 import {
   Ban,
   Camera,
@@ -605,7 +606,7 @@ export function Thread({
       )}
 
       {/* Fil + gouttière de temps */}
-      <div ref={scrollRef} className="chat-bg scroll-slim min-h-0 flex-1 overflow-y-auto px-3 sm:px-6">
+      <div ref={scrollRef} className="chat-bg bg-[var(--chat-wall,transparent)] scroll-slim min-h-0 flex-1 overflow-y-auto px-3 sm:px-6">
         <div className="mx-auto max-w-3xl pb-4 pt-2">
           {filtered.length === 0 && (
             <p className="py-16 text-center text-[13.5px] text-faint">
@@ -656,10 +657,6 @@ export function Thread({
                           </span>
                         )}
                         {m.body}
-                        <span className="mt-1 flex justify-end gap-3 text-[11px] opacity-60">
-                          <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("palabre:reply", { detail: m.body }))}>Répondre</button>
-                          <button type="button" onClick={() => void navigator.clipboard.writeText(m.body ?? "").then(() => notify("Message copié"))}>Copier</button>
-                        </span>
                       </div>
                     )}
 
@@ -731,6 +728,8 @@ export function Thread({
                       />
                     )}
                   </div>
+
+                  <div className="self-end pr-1"><Actions m={m} me={me.id} notify={notify} /></div>
 
                   <div className="flex w-12 shrink-0 flex-col items-end gap-1 self-stretch border-l border-line pt-1.5 pl-2 sm:w-14">
                     <span className="font-mono text-[10px] text-faint tnum">
