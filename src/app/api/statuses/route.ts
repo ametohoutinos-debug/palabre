@@ -47,6 +47,8 @@ export const PATCH = route(async (req: NextRequest) => {
   if (!id || !["❤️", "👍", "😂", "🔥", "👏"].includes(emoji)) throw new ApiError(400, "Réaction non valide.");
   const [status] = await db.select().from(statuses).where(eq(statuses.id, id)).limit(1);
   if (!status) throw new ApiError(404, "Statut introuvable.");
+  const visible = await db.execute(sql`SELECT 1 FROM conversation_members a JOIN conversations c ON c.id = a.conversation_id AND c.type = 'private' JOIN conversation_members b ON b.conversation_id = c.id WHERE a.profile_id = ${me.id} AND b.profile_id = ${status.profileId} AND NOT EXISTS (SELECT 1 FROM blocks k WHERE (k.blocker_id = a.profile_id AND k.blocked_id = b.profile_id) OR (k.blocker_id = b.profile_id AND k.blocked_id = a.profile_id)) LIMIT 1`);
+  if (status.profileId !== me.id && !visible.rows.length) throw new ApiError(403, "Vous ne pouvez pas réagir à ce statut.");
   const reactions = (() => { try { return JSON.parse(status.reactions || "{}") as Record<string, string>; } catch { return {}; } })();
   if (reactions[me.id] === emoji) delete reactions[me.id]; else reactions[me.id] = emoji;
   const [updated] = await db.update(statuses).set({ reactions: JSON.stringify(reactions) }).where(eq(statuses.id, id)).returning({ reactions: statuses.reactions });
