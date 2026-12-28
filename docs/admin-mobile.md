@@ -8,7 +8,7 @@ Avant le déploiement, exécuter une seule fois sur la base PostgreSQL de Render
 
 ## Android avec Capacitor
 
-La configuration `capacitor.config.ts` est préparée. Le projet Next.js utilise des routes serveur et une base PostgreSQL : pour cette première enveloppe Android, configurer `PALABRE_WEB_URL` avec l'URL HTTPS publique de PALABRE. Le paquet Android affichera alors l'application hébergée, les API restant sur le serveur.
+La configuration `capacitor.config.ts` est préparée (le dossier `public` sert de répertoire local minimal ; l’application et ses API sont chargées depuis l’URL HTTPS configurée). Le projet Next.js utilise des routes serveur et une base PostgreSQL : pour cette première enveloppe Android, configurer `PALABRE_WEB_URL` avec l'URL HTTPS publique de PALABRE. Le paquet Android affichera alors l'application hébergée, les API restant sur le serveur.
 
 Dans un environnement de développement avec Android Studio et le SDK Android :
 ```bash
