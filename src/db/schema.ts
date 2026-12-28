@@ -1,4 +1,5 @@
 import {
+  boolean,
   index,
   integer,
   pgTable,
@@ -20,6 +21,7 @@ export const profiles = pgTable("profiles", {
   email: text("email"),
   publicKey: text("public_key"),
   recoveryHash: text("recovery_hash"),
+  readReceiptsEnabled: boolean("read_receipts_enabled").notNull().default(true),
   name: text("name").notNull().default("Utilisateur Palabre"),
   about: text("about").notNull().default("Disponible"),
   photoUrl: text("photo_url"),
