@@ -7,7 +7,7 @@ L'API `/api/admin` et la page `/admin` sont protégées côté serveur. L'accès
 1. Dans les variables d'environnement du service Render, ajouter `PALABRE_ADMIN_IDS`.
 2. Renseigner un ou plusieurs UUID de profils autorisés, séparés par des virgules.
 3. Redéployer le service.
-4. Ouvrir `/admin avec un compte dont l'UUID figure dans cette variable.
+4. Ouvrir `/admin` avec un compte dont l'UUID figure dans cette variable.
 
 Pour retrouver un UUID, consulter la colonne `id` de la table PostgreSQL `profiles` pour le compte administrateur prévu. Ne jamais mettre cette liste dans le code frontend ni dans une variable publique `NEXT_PUBLIC_*`.
 
