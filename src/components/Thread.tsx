@@ -266,10 +266,12 @@ function VoiceBubble({
 /* --------------------------------------------------------------- composeur */
 function Composer({
   conversationId,
+  isGroup,
   onSend,
   notify,
 }: {
   conversationId: string;
+  isGroup: boolean;
   onSend: (p: SendPayload) => void;
   notify: (m: string) => void;
 }) {
@@ -316,6 +318,7 @@ function Composer({
   }, [recording]);
 
   function sondage() {
+    if (!isGroup) return notify("Les sondages sont disponibles dans les groupes.");
     const q = window.prompt("Question du sondage")?.trim();
     if (!q) return;
     const choix = (window.prompt("2 à 4 choix, séparés par des virgules") ?? "").split(",").map((c) => c.trim()).filter(Boolean).slice(0, 4);
@@ -616,6 +619,42 @@ function Composer({
       </div>
     </div>
   );
+}
+
+function PollBubble({ m, me, notify }: { m: MessageView; me: string; notify: (message: string) => void }) {
+  const prefix = "palabre-poll:v1:";
+  let poll: { question: string; options: string[] } | null = null;
+  try { poll = JSON.parse((m.body ?? "").slice(prefix.length)); } catch { poll = null; }
+  const [votes, setVotes] = useState<Record<string, number>>(() => { try { return JSON.parse(m.pollVotes || "{}"); } catch { return {}; } });
+  const [busy, setBusy] = useState(false);
+  if (!poll || !Array.isArray(poll.options) || poll.options.length < 2) return <div className="rounded-xl border border-line bg-bubble p-3 text-sm">Sondage indisponible</div>;
+  const counts = poll.options.map((_, index) => Object.values(votes).filter((value) => value === index).length);
+  const total = Object.keys(votes).length;
+  const selected = votes[me];
+  async function vote(optionIndex: number) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/messages", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: m.id, conversationId: m.conversationId, action: "pollVote", optionIndex }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Vote impossible.");
+      const next = JSON.parse(data.message.pollVotes || "{}") as Record<string, number>;
+      setVotes(next);
+    } catch (error) { notify((error as Error).message); }
+    finally { setBusy(false); }
+  }
+  return <div className="w-[min(86%,22rem)] rounded-2xl border border-line bg-bubble p-3.5 shadow-sm">
+    <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-clay"><span>📊</span> SONDAGE</div>
+    <p className="mb-3 text-[15px] font-semibold leading-snug">{poll.question}</p>
+    <div className="space-y-2">{poll.options.map((option, index) => {
+      const pct = total ? Math.round(counts[index] / total * 100) : 0;
+      return <button key={index} type="button" disabled={busy} onClick={() => void vote(index)} className={`relative w-full overflow-hidden rounded-xl border px-3 py-2.5 text-left text-sm transition-colors ${selected === index ? "border-clay bg-claysoft" : "border-line hover:bg-bg2"} disabled:opacity-70`}>
+        <span className="relative z-10 flex items-center justify-between gap-2"><span>{option}</span><span className="text-xs font-semibold tabular-nums">{counts[index]} · {pct}%</span></span>
+        <span className="absolute inset-y-0 left-0 bg-clay/10" style={{ width: `${pct}%` }} />
+      </button>;
+    })}</div>
+    <p className="mt-3 text-[11px] text-faint">{total} vote(s) · {selected !== undefined ? "Votre vote est enregistré. Touchez un autre choix pour changer." : "Touchez une réponse pour voter."}</p>
+  </div>;
 }
 
 /* ------------------------------------------------------------------ fil */
@@ -1020,7 +1059,7 @@ export function Thread({
         </div>
       </div>
 
-      <Composer key={conversation.id} conversationId={conversation.id} onSend={onSend} notify={notify} />
+      <Composer key={conversation.id} conversationId={conversation.id} isGroup={isGroup} onSend={onSend} notify={notify} />
 
       {/* Signalement */}
       {reporting && (
