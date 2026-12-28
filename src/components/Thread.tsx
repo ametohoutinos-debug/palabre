@@ -273,9 +273,12 @@ function Composer({
   onSend: (p: SendPayload) => void;
   notify: (m: string) => void;
 }) {
-  const [text, setText] = useState(() => brouillons.get(conversationId) ?? "");
+  const [text, setText] = useState(() => {
+    try { return localStorage.getItem(`palabre-brouillon:${conversationId}`) ?? brouillons.get(conversationId) ?? ""; } catch { return brouillons.get(conversationId) ?? ""; }
+  });
   useEffect(() => {
     brouillons.set(conversationId, text);
+    try { if (text) localStorage.setItem(`palabre-brouillon:${conversationId}`, text); else localStorage.removeItem(`palabre-brouillon:${conversationId}`); } catch {}
   }, [conversationId, text]);
   const [attach, setAttach] = useState(false);
   const [recording, setRecording] = useState(false);
