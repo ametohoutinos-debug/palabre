@@ -412,7 +412,7 @@ function Composer({
         {attach && (
           <>
             <div className="fixed inset-0 z-10" onClick={() => setAttach(false)} />
-            <div className="absolute bottom-12 left-0 z-20 w-56 overflow-hidden rounded-2xl border border-line bg-panel py-1.5 shadow-xl anim-sheet">
+            <div className="absolute bottom-12 left-0 z-20 max-h-[70dvh] w-56 overflow-y-auto rounded-2xl border border-line bg-panel py-1.5 shadow-xl anim-sheet">
               {[
                 { label: "Photo", icon: <Camera size={16} />, run: () => { unique.current = false; photoRef.current?.click(); } },
                 { label: "Photo vue unique", icon: <span>👁</span>, run: () => { unique.current = true; photoRef.current?.click(); } },
