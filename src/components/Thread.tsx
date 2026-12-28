@@ -12,6 +12,7 @@ import {
   Mic,
   MoreVertical,
   Paperclip,
+  Pencil,
   Reply,
   Pause,
   Play,
@@ -754,6 +755,7 @@ export function Thread({
   onBlock,
   onReport,
   onOpenProfile,
+  onRefresh,
 }: {
   me: PublicProfile;
   conversation: ConversationView | null;
@@ -765,6 +767,7 @@ export function Thread({
   onBlock: (p: PublicProfile) => void;
   onReport: (p: PublicProfile, reason: string, details: string) => void;
   onOpenProfile: () => void;
+  onRefresh: () => void;
 }) {
   const [menu, setMenu] = useState(false);
   const [query, setQuery] = useState("");
@@ -780,6 +783,30 @@ export function Thread({
   const [inviteLink, setInviteLink] = useState("");
   const [inviteBusy, setInviteBusy] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  async function modifierMessage(message: MessageView) {
+    if (!conversation || message.senderId !== me.id || message.kind !== "text") return;
+    if (Date.now() - new Date(message.createdAt).getTime() > 15 * 60_000) {
+      notify("Modification possible pendant 15 minutes seulement.");
+      return;
+    }
+    const next = window.prompt("Modifier votre message", message.body ?? "");
+    if (next === null || next.trim() === (message.body ?? "").trim()) return;
+    if (!next.trim()) return notify("Le message ne peut pas être vide.");
+    try {
+      const response = await fetch("/api/messages", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: message.id, conversationId: conversation.id, action: "edit", body: next.trim() }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Modification impossible.");
+      notify("Message modifié.");
+      onRefresh();
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Modification impossible.");
+    }
+  }
 
   const isGroup = conversation?.type === "group";
   const other =
@@ -1086,6 +1113,12 @@ export function Thread({
                               <Reply size={13} />
                               <span>Répondre</span>
                             </button>
+                            {mine && !((m.body ?? "").startsWith("palabre-poll:v1:")) && Date.now() - new Date(m.createdAt).getTime() <= 15 * 60_000 && (
+                              <button type="button" title="Modifier ce message" aria-label="Modifier ce message" onClick={() => void modifierMessage(m)} className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] opacity-50 transition hover:bg-black/5 hover:opacity-100 focus:opacity-100 dark:hover:bg-white/10 sm:opacity-0 sm:group-hover:opacity-100">
+                                <Pencil size={13} />
+                                <span>Modifier</span>
+                              </button>
+                            )}
                           </div>
                         </div>
                       )
