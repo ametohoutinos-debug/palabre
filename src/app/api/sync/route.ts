@@ -23,6 +23,7 @@ type RawMember = {
   about: string;
   phone: string;
   photoUrl: string | null;
+  presenceEnabled: boolean;
   role: "admin" | "member";
 };
 
@@ -69,7 +70,7 @@ export const GET = route(async (req: NextRequest) => {
         (SELECT json_agg(json_build_object(
             'profileId', p.id, 'name', p.name, 'about', p.about,
             'phone', p.phone, 'photoUrl', p.photo_url,
-            'role', m2.role) ORDER BY m2.joined_at)
+            'presenceEnabled', p.presence_enabled, 'role', m2.role) ORDER BY m2.joined_at)
            FROM conversation_members m2
            JOIN profiles p ON p.id = m2.profile_id
           WHERE m2.conversation_id = c.id) AS members
@@ -105,9 +106,9 @@ export const GET = route(async (req: NextRequest) => {
           phone: m.phone,
           photoUrl: m.photoUrl,
           role: m.role,
-          online: !!p && now - new Date(p.heartbeatAt).getTime() < ONLINE_WINDOW,
+          online: m.presenceEnabled && !!p && now - new Date(p.heartbeatAt).getTime() < ONLINE_WINDOW,
           typing:
-            !!p &&
+            m.presenceEnabled && !!p &&
             !!p.typingUntil &&
             new Date(p.typingUntil).getTime() > now &&
             p.typingConversationId === r.id,

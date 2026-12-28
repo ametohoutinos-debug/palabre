@@ -24,6 +24,9 @@ export const POST = route(async (req: NextRequest) => {
   if (typeof body.readReceiptsEnabled === "boolean") {
     patch.readReceiptsEnabled = body.readReceiptsEnabled;
   }
+  if (typeof body.presenceEnabled === "boolean") {
+    patch.presenceEnabled = body.presenceEnabled;
+  }
   if (body.photoUrl === null) {
     patch.photoUrl = null;
   } else if (typeof body.photoUrl === "string") {
@@ -49,6 +52,8 @@ export const POST = route(async (req: NextRequest) => {
       about: row.about,
       phone: row.phone,
       photoUrl: row.photoUrl,
+      readReceiptsEnabled: row.readReceiptsEnabled,
+      presenceEnabled: row.presenceEnabled,
     },
   });
 });

@@ -22,6 +22,7 @@ export const profiles = pgTable("profiles", {
   publicKey: text("public_key"),
   recoveryHash: text("recovery_hash"),
   readReceiptsEnabled: boolean("read_receipts_enabled").notNull().default(true),
+  presenceEnabled: boolean("presence_enabled").notNull().default(true),
   name: text("name").notNull().default("Utilisateur Palabre"),
   about: text("about").notNull().default("Disponible"),
   photoUrl: text("photo_url"),
