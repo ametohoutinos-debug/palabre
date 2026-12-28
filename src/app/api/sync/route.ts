@@ -105,9 +105,9 @@ export const GET = route(async (req: NextRequest) => {
           phone: m.phone,
           photoUrl: m.photoUrl,
           role: m.role,
-          online: !!p && now - new Date(p.heartbeatAt).getTime() < ONLINE_WINDOW,
+          online: m.presenceEnabled && !!p && now - new Date(p.heartbeatAt).getTime() < ONLINE_WINDOW,
           typing:
-            !!p &&
+            m.presenceEnabled && !!p &&
             !!p.typingUntil &&
             new Date(p.typingUntil).getTime() > now &&
             p.typingConversationId === r.id,
