@@ -210,7 +210,7 @@ export function Rail({
                     </span>
                   </span>
                 </button>
-                {!isActive && c.unread === 0 && c.lastMessage?.senderId !== me.id && (
+                {!isActive && c.unread === 0 && !!c.lastMessage && c.lastMessage.senderId !== me.id && (
                   <button
                     type="button"
                     title="Marquer comme non lu"
