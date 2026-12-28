@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, lt, or, sql } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { db } from "@/db";
 import {
@@ -40,6 +40,9 @@ export const GET = route(async (req: NextRequest) => {
   const me = await requireProfile();
   const url = new URL(req.url);
   const activeId = url.searchParams.get("conversation");
+  const nowDate = new Date();
+  // Nettoyage serveur des messages arrivés à expiration.
+  await db.delete(messages).where(and(sql`${messages.expiresAt} IS NOT NULL`, lt(messages.expiresAt, nowDate)));
 
   const memberships = await db
     .select({
@@ -64,7 +67,8 @@ export const GET = route(async (req: NextRequest) => {
         (SELECT count(*)::int FROM messages m
            WHERE m.conversation_id = c.id
              AND m.sender_id <> ${me.id}
-             AND m.created_at > cm.last_read_at) AS unread,
+             AND m.created_at > cm.last_read_at
+             AND (m.expires_at IS NULL OR m.expires_at > now())) AS unread,
         (SELECT json_agg(json_build_object(
             'profileId', p.id, 'name', p.name, 'about', p.about,
             'phone', p.phone, 'photoUrl', p.photo_url,
@@ -79,6 +83,7 @@ export const GET = route(async (req: NextRequest) => {
         SELECT m.id, m.kind, m.body, m.sender_id, m.created_at, m.status, m.media_name
         FROM messages m
         WHERE m.conversation_id = c.id
+          AND (m.expires_at IS NULL OR m.expires_at > now())
         ORDER BY m.created_at DESC
         LIMIT 1
       ) lm ON true
@@ -144,27 +149,37 @@ export const GET = route(async (req: NextRequest) => {
     const rowsMsgs = await db
       .select()
       .from(messages)
-      .where(eq(messages.conversationId, activeId))
+      .where(and(eq(messages.conversationId, activeId), or(isNull(messages.expiresAt), gt(messages.expiresAt, nowDate))))
       .orderBy(asc(messages.createdAt))
       .limit(400);
-    messagesView = rowsMsgs.map((m) => ({
-      ...m,
-      kind: m.kind as Kind,
-      status: m.status as MsgStatus,
-      createdAt: m.createdAt.toISOString(),
-    }));
+    // Les accusés de lecture sont calculés par destinataire, pas stockés
+    // sur le message : dans un groupe, un seul lecteur ne valide pas les autres.
+    const receiptMembers = await db
+      .select({
+        profileId: conversationMembers.profileId,
+        lastReadAt: conversationMembers.lastReadAt,
+        joinedAt: conversationMembers.joinedAt,
+      })
+      .from(conversationMembers)
+      .where(eq(conversationMembers.conversationId, activeId));
+    const recipients = receiptMembers.filter((member) => member.profileId !== me.id);
 
-    // Marquage reçu / lu pour ce fil uniquement.
-    await db
-      .update(messages)
-      .set({ status: "read" })
-      .where(
-        and(
-          eq(messages.conversationId, activeId),
-          ne(messages.senderId, me.id),
-          ne(messages.status, "read"),
-        ),
-      );
+    messagesView = rowsMsgs.map((m) => {
+      const eligible = recipients.filter((member) => member.joinedAt <= m.createdAt);
+      const readByAll =
+        m.senderId === me.id &&
+        eligible.length > 0 &&
+        eligible.every((member) => member.lastReadAt >= m.createdAt);
+      return {
+        ...m,
+        kind: m.kind as Kind,
+        status: (m.senderId === me.id ? (readByAll ? "read" : "sent") : m.status) as MsgStatus,
+        createdAt: m.createdAt.toISOString(),
+        expiresAt: m.expiresAt?.toISOString() ?? null,
+      };
+    });
+
+    // Seule la date de lecture de cet utilisateur est mise à jour.
     await db
       .update(conversationMembers)
       .set({ lastReadAt: new Date() })

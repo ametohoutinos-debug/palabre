@@ -104,12 +104,13 @@ export const messages = pgTable(
     reactions: text("reactions"),
     mediaSize: integer("media_size"),
     durationMs: integer("duration_ms"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
     status: text("status").notNull().default("sent"), // sent | delivered | read
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
   },
-  (t) => [index("messages_conv_created_idx").on(t.conversationId, t.createdAt)],
+  (t) => [index("messages_conv_created_idx").on(t.conversationId, t.createdAt), index("messages_expires_at_idx").on(t.expiresAt)],
 );
 
 export const blocks = pgTable(

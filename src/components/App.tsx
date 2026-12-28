@@ -244,6 +244,7 @@ export default function App() {
           mediaName: payload.mediaName ?? null,
           mediaSize: payload.mediaSize ?? null,
           durationMs: payload.durationMs ?? null,
+          expiresAt: payload.expiresInHours ? new Date(Date.now() + payload.expiresInHours * 3_600_000).toISOString() : null,
           status: "sent",
           createdAt: new Date().toISOString(),
         },
@@ -283,10 +284,10 @@ export default function App() {
   const openContact = useCallback(
     async (p: PublicProfile) => {
       try {
-        const res = await fetch("/api/conversations", {
+        const res = await fetch("/api/contacts", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ type: "private", phone: p.phone }),
+          body: JSON.stringify({ profileId: p.id }),
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || "Discussion impossible.");

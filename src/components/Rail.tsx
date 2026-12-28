@@ -242,7 +242,7 @@ export function Rail({
                     onClick={() => onOpenContact(c)}
                     className="rounded-full bg-clay px-3.5 py-1.5 text-[12.5px] font-semibold text-white hover:bg-claydeep"
                   >
-                    Écrire
+                    Ajouter
                   </button>
                 )}
               </div>
