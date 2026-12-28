@@ -103,6 +103,7 @@ export const messages = pgTable(
     mediaName: text("media_name"),
     reactions: text("reactions"),
     pollVotes: text("poll_votes"),
+    pinnedAt: timestamp("pinned_at", { withTimezone: true }),
     mediaSize: integer("media_size"),
     durationMs: integer("duration_ms"),
     expiresAt: timestamp("expires_at", { withTimezone: true }),

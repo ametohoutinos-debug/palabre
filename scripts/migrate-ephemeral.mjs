@@ -18,6 +18,7 @@ try {
   );
   await client.query("ALTER TABLE statuses ADD COLUMN IF NOT EXISTS reactions text");
   await client.query("ALTER TABLE messages ADD COLUMN IF NOT EXISTS poll_votes text");
+  await client.query("ALTER TABLE messages ADD COLUMN IF NOT EXISTS pinned_at timestamptz");
   await client.query("COMMIT");
   console.log("Migration des messages éphémères appliquée.");
 } catch (error) {

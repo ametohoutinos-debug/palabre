@@ -929,6 +929,7 @@ export function Thread({
             const isNew = i >= filtered.length - 3;
             return (
               <div key={m.id}>
+                {m.pinnedAt && <div className="mb-1 flex justify-center"><span className="rounded-full border border-clay/30 bg-claysoft px-3 py-1 text-[11px] font-semibold text-claydeep">📌 Message épinglé</span></div>}
                 {showDay && (
                   <div className="flex justify-center py-4">
                     <span className="rounded-full border border-line/70 bg-panel/90 px-3 py-1 text-[11px] font-medium text-muted shadow-sm backdrop-blur">
