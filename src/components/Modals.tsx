@@ -351,6 +351,7 @@ export function SettingsModal({
 }) {
   const [notif, setNotif] = useState(false);
   const [readReceipts, setReadReceipts] = useState(me.readReceiptsEnabled !== false);
+  const [presenceEnabled, setPresenceEnabled] = useState(me.presenceEnabled !== false);
 
   useEffect(() => {
     setNotif(
@@ -368,6 +369,18 @@ export function SettingsModal({
       notify(v ? "Accusés de lecture activés." : "Accusés de lecture désactivés.");
     } catch (e) {
       setReadReceipts(previous);
+      notify((e as Error).message);
+    }
+  }
+
+  async function togglePresence(v: boolean) {
+    const previous = presenceEnabled;
+    setPresenceEnabled(v);
+    try {
+      await post("/api/profile", "POST", { presenceEnabled: v });
+      notify(v ? "Visibilité en ligne activée." : "Votre présence est masquée.");
+    } catch (e) {
+      setPresenceEnabled(previous);
       notify((e as Error).message);
     }
   }
