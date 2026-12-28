@@ -462,7 +462,7 @@ function Composer({
 
   return (
     <div className="shrink-0 border-t border-line bg-panel px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_28px_rgba(15,23,42,0.06)] sm:px-6">
-      <div className="relative mx-auto flex w-full min-w-0 max-w-3xl items-end gap-1.5 sm:gap-2">
+      <div className="palabre-composer-row relative mx-auto flex w-full min-w-0 max-w-3xl items-end gap-1.5 sm:gap-2">
         <input
           ref={photoRef}
           type="file"
@@ -554,8 +554,8 @@ function Composer({
             <p className="mt-2 text-[10px] text-faint">L’animation s’affiche chez toi et chez ton correspondant.</p>
           </div>
         )}
-        <button type="button" aria-label="Émojis" aria-expanded={emojis} onClick={() => { setEmojis((v) => !v); setStickers(false); }} className="h-11 w-9 shrink-0 text-2xl">😊</button>
-        <button type="button" aria-label="Stickers" aria-expanded={stickers} onClick={() => { setStickers((v) => !v); setEmojis(false); }} className="grid h-10 w-8 shrink-0 place-items-center text-xl" title="Stickers">🧸</button>
+        <button type="button" aria-label="Émojis" aria-expanded={emojis} onClick={() => { setEmojis((v) => !v); setStickers(false); }} className="palabre-emoji-toggle h-11 w-9 shrink-0 text-2xl">😊</button>
+        <button type="button" aria-label="Stickers" aria-expanded={stickers} onClick={() => { setStickers((v) => !v); setEmojis(false); }} className="palabre-sticker-toggle grid h-10 w-8 shrink-0 place-items-center text-xl" title="Stickers">🧸</button>
         <select
           aria-label="Expiration du message"
           value={expiresInHours}
@@ -582,7 +582,7 @@ function Composer({
             }
           }}
           placeholder="Message…"
-          className="max-h-32 min-h-[44px] min-w-0 flex-1 resize-none rounded-2xl border border-line bg-raised px-4 py-3 text-[15px] leading-snug outline-none transition-colors placeholder:text-faint focus:border-clay"
+          className="palabre-message-input max-h-32 min-h-[44px] min-w-0 flex-1 resize-none rounded-2xl border border-line bg-raised px-4 py-3 text-[15px] leading-snug outline-none transition-colors placeholder:text-faint focus:border-clay"
         />
 
         <button
@@ -590,7 +590,7 @@ function Composer({
           onClick={() => (text.trim() ? submit() : void startRecording())}
           aria-label={text.trim() ? "Envoyer" : "Enregistrer un message vocal"}
           title={text.trim() ? "Envoyer" : "Message vocal"}
-          className={`grid h-12 w-12 shrink-0 place-items-center rounded-full border-2 border-white text-white shadow-lg transition-all hover:-translate-y-0.5 active:translate-y-0 ${text.trim() ? "bg-[#0f766e] shadow-[#0f766e]/30 hover:bg-[#115e59]" : "bg-[#087f5b] shadow-[#087f5b]/40 ring-4 ring-[#087f5b]/15 hover:bg-[#066747]"}`}
+          className={`palabre-voice-send grid h-12 w-12 shrink-0 place-items-center rounded-full border-2 border-white text-white shadow-lg transition-all hover:-translate-y-0.5 active:translate-y-0 ${text.trim() ? "bg-[#0f766e] shadow-[#0f766e]/30 hover:bg-[#115e59]" : "bg-[#087f5b] shadow-[#087f5b]/40 ring-4 ring-[#087f5b]/15 hover:bg-[#066747]"}`}
         >
           {text.trim() ? <Send size={19} strokeWidth={2.6} /> : <Mic size={23} strokeWidth={2.7} />}
         </button>
