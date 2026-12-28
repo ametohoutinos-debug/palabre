@@ -300,6 +300,9 @@ function Composer({
   const [emojis, setEmojis] = useState(false);
   const [stickers, setStickers] = useState(false);
   const [expiresInHours, setExpiresInHours] = useState(0);
+  const [pollOpen, setPollOpen] = useState(false);
+  const [pollQuestion, setPollQuestion] = useState("");
+  const [pollOptions, setPollOptions] = useState(["", ""]);
   const mentionMatch = isGroup ? text.match(/(?:^|\s)@([^\s@]*)$/) : null;
   const mentionSuggestions = mentionMatch
     ? members.filter((member) => member.name.toLowerCase().includes(mentionMatch[1].toLowerCase())).slice(0, 5)
@@ -333,11 +336,19 @@ function Composer({
 
   function sondage() {
     if (!isGroup) return notify("Les sondages sont disponibles dans les groupes.");
-    const q = window.prompt("Question du sondage")?.trim();
-    if (!q) return;
-    const choix = (window.prompt("2 à 4 choix, séparés par des virgules") ?? "").split(",").map((c) => c.trim()).filter(Boolean).slice(0, 4);
-    if (choix.length < 2) return notify("Il faut au moins deux choix.");
-    onSend({ kind: "text", body: `palabre-poll:v1:${JSON.stringify({ question: q.slice(0, 180), options: choix.map((c) => c.slice(0, 80)) })}`, expiresInHours });
+    setPollQuestion("");
+    setPollOptions(["", ""]);
+    setPollOpen(true);
+  }
+
+  function envoyerSondage() {
+    const question = pollQuestion.trim();
+    const options = pollOptions.map((option) => option.trim()).filter(Boolean);
+    if (!question) return notify("Ajoutez une question au sondage.");
+    if (options.length < 2) return notify("Ajoutez au moins deux choix.");
+    if (new Set(options.map((option) => option.toLocaleLowerCase())).size !== options.length) return notify("Les choix doivent être différents.");
+    onSend({ kind: "text", body: `palabre-poll:v1:${JSON.stringify({ question, options })}`, expiresInHours });
+    setPollOpen(false);
   }
 
   function contact() {
@@ -642,6 +653,30 @@ function Composer({
           {text.trim() ? <Send size={19} strokeWidth={2.6} /> : <Mic size={23} strokeWidth={2.7} />}
         </button>
       </div>
+      {pollOpen && (
+        <div role="dialog" aria-modal="true" aria-labelledby="poll-dialog-title" className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-3" onMouseDown={(event) => { if (event.target === event.currentTarget) setPollOpen(false); }}>
+          <section className="w-full max-w-md rounded-2xl border border-line bg-panel p-5 shadow-2xl">
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div><h2 id="poll-dialog-title" className="text-lg font-bold">Créer un sondage</h2><p className="mt-1 text-xs text-muted">Les membres du groupe pourront voter et changer leur choix.</p></div>
+              <button type="button" onClick={() => setPollOpen(false)} className="rounded-full p-2 text-muted hover:bg-bg2" aria-label="Fermer">✕</button>
+            </div>
+            <label htmlFor="poll-question" className="mb-1.5 block text-sm font-semibold">Question</label>
+            <textarea id="poll-question" autoFocus rows={2} maxLength={180} value={pollQuestion} onChange={(event) => setPollQuestion(event.target.value)} placeholder="Posez votre question…" className="mb-1 w-full resize-none rounded-xl border border-line bg-raised px-3 py-2.5 text-sm outline-none focus:border-clay" />
+            <p className="mb-4 text-right text-[11px] text-faint">{pollQuestion.length}/180</p>
+            <div className="mb-2 flex items-center justify-between"><span className="text-sm font-semibold">Choix de réponse</span><span className="text-[11px] text-muted">{pollOptions.length}/4</span></div>
+            <div className="space-y-2">
+              {pollOptions.map((option, index) => (
+                <div key={index} className="flex items-center gap-2">
+                  <input value={option} maxLength={80} onChange={(event) => setPollOptions((current) => current.map((value, i) => i === index ? event.target.value : value))} placeholder={`Choix ${index + 1}`} aria-label={`Choix ${index + 1}`} className="min-w-0 flex-1 rounded-xl border border-line bg-raised px-3 py-2.5 text-sm outline-none focus:border-clay" />
+                  {pollOptions.length > 2 && <button type="button" onClick={() => setPollOptions((current) => current.filter((_, i) => i !== index))} aria-label={`Supprimer le choix ${index + 1}`} className="rounded-lg px-3 py-2 text-muted hover:bg-bg2">✕</button>}
+                </div>
+              ))}
+            </div>
+            {pollOptions.length < 4 && <button type="button" onClick={() => setPollOptions((current) => [...current, ""])} className="mt-3 rounded-lg px-2 py-1.5 text-sm font-semibold text-clay hover:bg-claysoft">＋ Ajouter un choix</button>}
+            <div className="mt-5 flex gap-2"><button type="button" onClick={() => setPollOpen(false)} className="flex-1 rounded-xl border border-line px-4 py-2.5 text-sm font-semibold hover:bg-bg2">Annuler</button><button type="button" onClick={envoyerSondage} disabled={!pollQuestion.trim() || pollOptions.filter((option) => option.trim()).length < 2} className="flex-1 rounded-xl bg-clay px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">Créer le sondage</button></div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
