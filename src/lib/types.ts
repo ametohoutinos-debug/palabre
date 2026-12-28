@@ -49,6 +49,7 @@ export interface MessageView {
   expiresAt: string | null;
   reactions?: string | null;
   pollVotes?: string | null;
+  pinnedAt?: string | null;
   status: MsgStatus;
   createdAt: string;
 }
