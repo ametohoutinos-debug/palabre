@@ -47,6 +47,7 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [offline, setOffline] = useState(false);
+  const [dataSaver, setDataSaver] = useState(false);
   const [prefs, setPrefs] = usePrefs();
 
   const activeRef = useRef<string | null>(null);
@@ -66,12 +67,19 @@ export default function App() {
       window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
     setTheme(saved === "dark" || saved === "light" ? saved : prefers ? "dark" : "light");
     notifRef.current = localStorage.getItem("palabre-notif") === "1";
+    setDataSaver(localStorage.getItem("palabre-economie-donnees") === "1");
   }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("palabre-theme", theme);
   }, [theme]);
+
+  useEffect(() => {
+    const update = (event: Event) => setDataSaver((event as CustomEvent<boolean>).detail === true);
+    window.addEventListener("palabre-data-saver", update);
+    return () => window.removeEventListener("palabre-data-saver", update);
+  }, []);
 
   /* ------------------------------------------------------ synchronisation */
   const pushNotif = useCallback((title: string, body: string) => {
@@ -193,9 +201,9 @@ export default function App() {
     const t = window.setInterval(() => {
       if (document.hidden) return;
       void sync();
-    }, 1500);
+    }, dataSaver ? 10000 : 2500);
     return () => window.clearInterval(t);
-  }, [me, sync]);
+  }, [me, sync, dataSaver]);
 
   /* état réseau */
   useEffect(() => {
@@ -209,23 +217,23 @@ export default function App() {
     };
   }, []);
 
-  /* battement de présence (6 s) */
+  /* Présence moins fréquente en économie de données et respect de la confidentialité. */
   useEffect(() => {
-    if (!me) return;
+    if (!me || me.presenceEnabled === false) return;
     const t = window.setInterval(() => {
       void fetch("/api/presence", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({}),
       }).catch(() => {});
-    }, 6000);
+    }, dataSaver ? 30000 : 12000);
     void fetch("/api/presence", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({}),
     }).catch(() => {});
     return () => window.clearInterval(t);
-  }, [me]);
+  }, [me?.id, me?.presenceEnabled, dataSaver]);
 
   /* changement de discussion : rechargement immédiat */
   useEffect(() => {
