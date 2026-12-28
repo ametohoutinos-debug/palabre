@@ -229,13 +229,13 @@ function Composer({
     if (!q) return;
     const choix = (window.prompt("2 à 4 choix, séparés par des virgules") ?? "").split(",").map((c) => c.trim()).filter(Boolean).slice(0, 4);
     if (choix.length < 2) return notify("Il faut au moins deux choix.");
-    onSend({ kind: "text", body: `📊 ${q}\n${choix.map((c, i) => `${i + 1}️⃣ ${c}`).join("\n")}` });
+    onSend({ kind: "text", body: `📊 ${q}\n${choix.map((c, i) => `${i + 1}️⃣ ${c}`).join("\n")}`, expiresInHours });
   }
 
   function contact() {
     const nom = window.prompt("Nom du contact à partager")?.trim();
     const tel = nom && window.prompt("Son numéro de téléphone")?.trim();
-    if (nom && tel) onSend({ kind: "text", body: `👤 Contact\n${nom}\n${tel}` });
+    if (nom && tel) onSend({ kind: "text", body: `👤 Contact\n${nom}\n${tel}`, expiresInHours });
   }
 
   function submit() {
