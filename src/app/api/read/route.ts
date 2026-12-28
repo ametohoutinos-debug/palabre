@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNull, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, ne, or } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { db } from "@/db";
 import { conversationMembers, messages } from "@/db/schema";
