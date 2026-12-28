@@ -9,11 +9,30 @@ const envoyer = (conversationId: string, data: object) =>
   fetch("/api/call", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId, data }) });
 
 /**
- * TURN est facultatif : configurez NEXT_PUBLIC_TURN_URL, USERNAME et
- * CREDENTIAL dans l'environnement de déploiement pour les réseaux restrictifs.
- * NEXT_PUBLIC_TURN_URL accepte plusieurs URL séparées par des virgules.
+ * Metered : l'API key d'un credential TURN est limitée à ce credential
+ * et peut être utilisée côté client. Ne jamais mettre la Secret Key Metered ici.
+ * Variables Render : NEXT_PUBLIC_METERED_DOMAIN (ex. monapp.metered.live)
+ * et NEXT_PUBLIC_METERED_TURN_API_KEY (API key du credential).
  */
-function serveursIce(): RTCIceServer[] {
+async function serveursIce(): Promise<RTCIceServer[]> {
+  const domaine = process.env.NEXT_PUBLIC_METERED_DOMAIN?.trim();
+  const apiKey = process.env.NEXT_PUBLIC_METERED_TURN_API_KEY?.trim();
+
+  if (domaine && apiKey) {
+    const host = domaine.replace(/^https?:\\/\\//, "").replace(/\\/$/, "");
+    const res = await fetch(
+      `https://${host}/api/v1/turn/credentials?apiKey=${encodeURIComponent(apiKey)}`,
+      { cache: "no-store" }
+    );
+    if (!res.ok) throw new Error("Impossible de récupérer les serveurs TURN Metered.");
+    const iceServers = await res.json();
+    if (!Array.isArray(iceServers) || iceServers.length === 0) {
+      throw new Error("Metered n'a renvoyé aucun serveur ICE.");
+    }
+    return iceServers as RTCIceServer[];
+  }
+
+  // Compatibilité avec l'ancienne configuration TURN statique.
   const serveurs: RTCIceServer[] = [{ urls: "stun:stun.l.google.com:19302" }];
   const urls = process.env.NEXT_PUBLIC_TURN_URL?.split(",").map((url) => url.trim()).filter(Boolean) ?? [];
   const username = process.env.NEXT_PUBLIC_TURN_USERNAME;
@@ -54,7 +73,7 @@ export function Call({ conversationId }: { conversationId: string | null }) {
   async function preparer(video: boolean) {
     const media = await navigator.mediaDevices.getUserMedia({ audio: true, video });
     flux.current = media;
-    const c = new RTCPeerConnection({ iceServers: serveursIce() });
+    const c = new RTCPeerConnection({ iceServers: await serveursIce() });
     media.getTracks().forEach((track) => c.addTrack(track, media));
     c.ontrack = (event) => {
       if (distant.current && event.streams[0]) {
