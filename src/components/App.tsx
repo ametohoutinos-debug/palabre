@@ -5,8 +5,9 @@ import { Statuts } from "./Statuts";
 import { fetchChiffre } from "@/lib/e2e";
 import { Call } from "@/components/Call";
 import { Notify } from "@/components/Notify";
-import { Moon, Settings as SettingsIcon, Star, Sun } from "lucide-react";
+import { LockKeyhole, Moon, Settings as SettingsIcon, Star, Sun } from "lucide-react";
 import { Favorites } from "./Favorites";
+import { PrivateVault } from "./PrivateVault";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
@@ -40,6 +41,7 @@ export default function App() {
   const [tab, setTab] = useState<"discussions" | "contacts">("discussions");
   const [modal, setModal] = useState<ModalName>(null);
   const [favoritesOpen, setFavoritesOpen] = useState(false);
+  const [vaultOpen, setVaultOpen] = useState(false);
   const [welcome, setWelcome] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [toast, setToast] = useState<string | null>(null);
@@ -515,7 +517,7 @@ export default function App() {
       </div>
 
       {!activeId && <Statuts me={me.id} notify={notify} />}
-      {favoritesOpen && <Favorites onClose={() => setFavoritesOpen(false)} onOpen={(id) => { setFavoritesOpen(false); openConversation(id); }} />}
+      {favoritesOpen && <Favorites onClose={() => setFavoritesOpen(false)} onOpen={(id) => { setFavoritesOpen(false); openConversation(id); }} />}\n      {vaultOpen && <PrivateVault profileId={me.id} onClose={() => setVaultOpen(false)} />}
       <Options me={me.id} conversation={conversations.find((c) => c.id === activeId) ?? null} prefs={prefs} setPrefs={setPrefs} notify={notify} />
 
       {modal === "new-group" && (
