@@ -21,9 +21,9 @@ function estMentionne(texte: string, nom: string) {
   const cible = `@${nom}`.toLocaleLowerCase();
   let index = source.indexOf(cible);
   while (index !== -1) {
-    const avant = index === 0 || /\\s/.test(texte[index - 1]);
+    const avant = index === 0 || texte[index - 1].trim() === "";
     const apres = texte[index + cible.length];
-    if (avant && (!apres || /[\\s.,!?;:]/.test(apres))) return true;
+    if (avant && (!apres || apres.trim() === "" || ".,!?;:".includes(apres))) return true;
     index = source.indexOf(cible, index + cible.length);
   }
   return false;
