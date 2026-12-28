@@ -523,7 +523,7 @@ function Composer({
             type="button"
             onClick={() => {
               setReplyQuote("");
-              setText((value) => value.startsWith("↪ « ") ? value.slice(value.indexOf("\\n") + 1) : value);
+              setText((value) => value.startsWith("↪ « ") ? value.slice(value.indexOf("\n") + 1) : value);
             }}
             aria-label="Annuler la réponse"
             title="Annuler la réponse"
