@@ -509,6 +509,7 @@ export default function App() {
             onBlock={(p) => void blockUser(p)}
             onReport={(p, r, d) => void reportUser(p, r, d)}
             onOpenProfile={() => setModal("profile")}
+            onRefresh={() => void sync()}
           />
         </div>
       </div>
