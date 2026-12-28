@@ -7,6 +7,7 @@ export interface PublicProfile {
   about: string;
   phone: string;
   photoUrl: string | null;
+  readReceiptsEnabled?: boolean;
 }
 
 export interface MemberView extends PublicProfile {

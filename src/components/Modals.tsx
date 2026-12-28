@@ -7,6 +7,7 @@ import {
   LogOut,
   Moon,
   Search,
+  ShieldCheck,
   Sun,
   Trash2,
 } from "lucide-react";
@@ -349,6 +350,7 @@ export function SettingsModal({
   notify: (m: string) => void;
 }) {
   const [notif, setNotif] = useState(false);
+  const [readReceipts, setReadReceipts] = useState(me.readReceiptsEnabled !== false);
 
   useEffect(() => {
     setNotif(
@@ -357,6 +359,18 @@ export function SettingsModal({
         localStorage.getItem("palabre-notif") === "1",
     );
   }, []);
+
+  async function toggleReadReceipts(v: boolean) {
+    const previous = readReceipts;
+    setReadReceipts(v);
+    try {
+      await post("/api/profile", "POST", { readReceiptsEnabled: v });
+      notify(v ? "Accusés de lecture activés." : "Accusés de lecture désactivés.");
+    } catch (e) {
+      setReadReceipts(previous);
+      notify((e as Error).message);
+    }
+  }
 
   async function toggleNotif(v: boolean) {
     if (!v) {
@@ -424,7 +438,21 @@ export function SettingsModal({
         </div>
 
         <div>
-          <SectionLabel>Confidentialité · bloqués ({blocked.length})</SectionLabel>
+          <SectionLabel>Confidentialité</SectionLabel>
+          <div className="flex items-center gap-3 rounded-xl border border-line px-4 py-3">
+            <ShieldCheck size={17} className="text-clay" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[14.5px] font-semibold">Accusés de lecture</span>
+              <span className="block text-[12.5px] text-muted">
+                {readReceipts ? "Les autres voient quand vous avez lu leurs messages." : "Votre lecture reste privée dans les discussions et les groupes."}
+              </span>
+            </span>
+            <Toggle checked={readReceipts} onChange={(v) => void toggleReadReceipts(v)} label="Accusés de lecture" />
+          </div>
+        </div>
+
+        <div>
+          <SectionLabel>Contacts bloqués ({blocked.length})</SectionLabel>
           {blocked.length === 0 ? (
             <p className="rounded-xl border border-dashed border-line px-4 py-4 text-[13px] text-faint">
               Vous n'avez bloqué personne. Le blocage se fait depuis le menu d'une

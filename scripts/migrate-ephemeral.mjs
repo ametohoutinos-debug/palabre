@@ -19,6 +19,7 @@ try {
   await client.query("ALTER TABLE statuses ADD COLUMN IF NOT EXISTS reactions text");
   await client.query("ALTER TABLE messages ADD COLUMN IF NOT EXISTS poll_votes text");
   await client.query("ALTER TABLE messages ADD COLUMN IF NOT EXISTS pinned_at timestamptz");
+  await client.query("ALTER TABLE profiles ADD COLUMN IF NOT EXISTS read_receipts_enabled boolean NOT NULL DEFAULT true");
   await client.query(`CREATE TABLE IF NOT EXISTS group_invites (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     conversation_id uuid NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,

@@ -21,6 +21,9 @@ export const POST = route(async (req: NextRequest) => {
   if (typeof body.about === "string") {
     patch.about = body.about.trim().slice(0, 90) || "Disponible";
   }
+  if (typeof body.readReceiptsEnabled === "boolean") {
+    patch.readReceiptsEnabled = body.readReceiptsEnabled;
+  }
   if (body.photoUrl === null) {
     patch.photoUrl = null;
   } else if (typeof body.photoUrl === "string") {
