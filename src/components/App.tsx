@@ -459,6 +459,9 @@ export default function App() {
           <IconBtn label="Messages favoris" onClick={() => setFavoritesOpen(true)}>
             <Star size={18} />
           </IconBtn>
+          <IconBtn label="Coffre privé" onClick={() => setVaultOpen(true)}>
+            <LockKeyhole size={18} />
+          </IconBtn>
           <IconBtn
             label={theme === "light" ? "Passer en mode sombre" : "Passer en mode clair"}
             onClick={() => setTheme(theme === "light" ? "dark" : "light")}
