@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Camera, ChevronLeft, ChevronRight, CirclePlus, Clock3, ImagePlus, Loader2, Pause, Play, Send, Trash2, Video, X } from "lucide-react";
+import { Camera, ChevronLeft, ChevronRight, CirclePlus, Clock3, Eye, EyeOff, ImagePlus, Loader2, Pause, Play, Send, Trash2, Video, X } from "lucide-react";
 import { preparerVideo } from "@/lib/video";
 import { Avatar } from "@/components/Avatar";
 
@@ -43,6 +43,23 @@ export function Statuts({ me, notify }: { me: string; notify: (s: string) => voi
   const [publishing, setPublishing] = useState(false);
   const [viewer, setViewer] = useState<{ group: number; item: number } | null>(null);
   const [paused, setPaused] = useState(false);
+  const [muted, setMuted] = useState<string[]>([]);
+  const [showMuted, setShowMuted] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("palabre-statuts-masques") ?? "[]");
+      if (Array.isArray(saved)) setMuted(saved.filter((id): id is string => typeof id === "string"));
+    } catch {}
+  }, []);
+
+  function masquer(profileId: string) {
+    setMuted((previous) => {
+      const next = previous.includes(profileId) ? previous.filter((id) => id !== profileId) : [...previous, profileId];
+      try { localStorage.setItem("palabre-statuts-masques", JSON.stringify(next)); } catch {}
+      return next;
+    });
+  }
 
   const charger = useCallback(async () => {
     const res = await fetch("/api/statuses", { cache: "no-store" }).catch(() => null);
@@ -72,18 +89,20 @@ export function Statuts({ me, notify }: { me: string; notify: (s: string) => voi
     return [...map.values()].sort((a, b) => a.profileId === me ? -1 : b.profileId === me ? 1 : +new Date(b.items[b.items.length - 1].createdAt) - +new Date(a.items[a.items.length - 1].createdAt));
   }, [list, me]);
 
-  const current = viewer ? groups[viewer.group]?.items[viewer.item] : null;
+  const visibleGroups = useMemo(() => groups.filter((group) => group.profileId === me || !muted.includes(group.profileId)), [groups, me, muted]);
+  const mutedGroups = groups.filter((group) => group.profileId !== me && muted.includes(group.profileId));
+  const current = viewer ? visibleGroups[viewer.group]?.items[viewer.item] : null;
   const avancer = useCallback((direction: 1 | -1) => {
     if (!viewer) return;
-    const group = groups[viewer.group];
+    const group = visibleGroups[viewer.group];
     if (!group) return setViewer(null);
     const nextItem = viewer.item + direction;
     if (nextItem >= 0 && nextItem < group.items.length) return setViewer({ ...viewer, item: nextItem });
     const nextGroup = viewer.group + direction;
-    if (nextGroup >= 0 && nextGroup < groups.length) {
-      setViewer({ group: nextGroup, item: direction > 0 ? 0 : groups[nextGroup].items.length - 1 });
+    if (nextGroup >= 0 && nextGroup < visibleGroups.length) {
+      setViewer({ group: nextGroup, item: direction > 0 ? 0 : visibleGroups[nextGroup].items.length - 1 });
     } else setViewer(null);
-  }, [groups, viewer]);
+  }, [visibleGroups, viewer]);
 
   useEffect(() => {
     if (!viewer || paused || !current) return;
@@ -179,7 +198,7 @@ export function Statuts({ me, notify }: { me: string; notify: (s: string) => voi
                   <Avatar name="Mon statut" seed={me} size={54} />
                   <span className="absolute -bottom-1 -right-1 grid h-6 w-6 place-items-center rounded-full border-2 border-panel bg-clay text-white"><CirclePlus size={14} /></span>
                 </span>
-                <span className="min-w-0 flex-1"><span className="block font-semibold">Mon statut</span><span className="block text-sm text-muted">{groups.find(g => g.profileId === me)?.items.length ? "Appuie pour ajouter une mise à jour" : "Partager une photo, vidéo ou pensée"}</span></span>
+                <span className="min-w-0 flex-1"><span className="block font-semibold">Mon statut</span><span className="block text-sm text-muted">{visibleGroups.find(g => g.profileId === me)?.items.length ? "Appuie pour ajouter une mise à jour" : "Partager une photo, vidéo ou pensée"}</span></span>
                 <Camera size={20} className="text-muted" />
               </button>
 
@@ -187,20 +206,38 @@ export function Statuts({ me, notify }: { me: string; notify: (s: string) => voi
                 const index = groups.indexOf(g);
                 const last = g.items[g.items.length - 1];
                 return (
-                  <button key={g.profileId} type="button" onClick={() => setViewer({ group: index, item: 0 })} className="mb-2 flex w-full items-center gap-3 rounded-2xl border border-line bg-panel p-3 text-left transition-colors hover:bg-bg2">
-                    <span className="rounded-full p-[3px]" style={{ background: "conic-gradient(#16a36a 0deg 300deg, #aab5ad 300deg 360deg)" }}>
-                      <span className="block rounded-full bg-panel p-[3px]"><Avatar name={g.name} seed={g.profileId} size={48} /></span>
-                    </span>
-                    <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{g.name}</span><span className="block text-xs text-muted">{heure(last.createdAt)} · {g.items.length} statut{g.items.length > 1 ? "s" : ""}</span></span>
-                    {last.image ? (last.image.startsWith("data:video/") ? <Video size={17} className="text-muted" /> : <Camera size={17} className="text-muted" />) : <span className="text-xs text-muted">Texte</span>}
-                  </button>
+                  <div key={g.profileId} className="mb-2 flex w-full items-center gap-2 rounded-2xl border border-line bg-panel p-2 transition-colors hover:bg-bg2">
+                    <button type="button" onClick={() => setViewer({ group: index, item: 0 })} className="flex min-w-0 flex-1 items-center gap-3 p-1 text-left">
+                      <span className="rounded-full p-[3px]" style={{ background: "conic-gradient(#16a36a 0deg 300deg, #aab5ad 300deg 360deg)" }}>
+                        <span className="block rounded-full bg-panel p-[3px]"><Avatar name={g.name} seed={g.profileId} size={48} /></span>
+                      </span>
+                      <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{g.name}</span><span className="block text-xs text-muted">{heure(last.createdAt)} · {g.items.length} statut{g.items.length > 1 ? "s" : ""}</span></span>
+                      {last.image ? (last.image.startsWith("data:video/") ? <Video size={17} className="text-muted" /> : <Camera size={17} className="text-muted" />) : <span className="text-xs text-muted">Texte</span>}
+                    </button>
+                    <button type="button" onClick={() => masquer(g.profileId)} title="Masquer les statuts de ce contact" aria-label={`Masquer les statuts de ${g.name}`} className="rounded-full p-2 text-muted hover:bg-bg2 hover:text-clay"><EyeOff size={17} /></button>
+                  </div>
                 );
               })}
-              {!groups.some(g => g.profileId !== me) && <div className="rounded-2xl border border-dashed border-line px-5 py-10 text-center"><Clock3 size={28} className="mx-auto mb-3 text-muted" /><p className="font-semibold">Aucun statut récent</p><p className="mt-1 text-sm text-muted">Les statuts de tes contacts apparaîtront ici.</p></div>}
-              {groups.some(g => g.profileId === me) && (
+              {!visibleGroups.some(g => g.profileId !== me) && <div className="rounded-2xl border border-dashed border-line px-5 py-10 text-center"><Clock3 size={28} className="mx-auto mb-3 text-muted" /><p className="font-semibold">Aucun statut récent</p><p className="mt-1 text-sm text-muted">Les statuts de tes contacts apparaîtront ici.</p></div>}
+              {mutedGroups.length > 0 && (
+                <div className="mt-5">
+                  <button type="button" onClick={() => setShowMuted((value) => !value)} className="flex w-full items-center justify-between rounded-xl border border-line px-3 py-3 text-left text-sm font-semibold hover:bg-bg2">
+                    <span>Statuts masqués ({mutedGroups.length})</span>
+                    <span className="text-xs text-muted">{showMuted ? "Masquer" : "Afficher"}</span>
+                  </button>
+                  {showMuted && <div className="mt-2 space-y-2">{mutedGroups.map((group) => (
+                    <div key={group.profileId} className="flex items-center gap-3 rounded-xl border border-line bg-panel p-3">
+                      <Avatar name={group.name} seed={group.profileId} size={38} />
+                      <span className="min-w-0 flex-1 truncate text-sm font-semibold">{group.name}</span>
+                      <button type="button" onClick={() => masquer(group.profileId)} className="flex items-center gap-1 rounded-full border border-line px-3 py-2 text-xs font-semibold hover:bg-bg2"><Eye size={14} /> Réafficher</button>
+                    </div>
+                  ))}</div>}
+                </div>
+              )}
+              {visibleGroups.some(g => g.profileId === me) && (
                 <div className="mt-5">
                   <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-muted">Mes mises à jour</h3>
-                  {groups.find(g => g.profileId === me)!.items.map((s) => (
+                  {visibleGroups.find(g => g.profileId === me)!.items.map((s) => (
                     <div key={s.id} className="mb-2 flex items-center gap-3 rounded-xl bg-panel p-3">
                       <span className="h-12 w-12 overflow-hidden rounded-xl bg-bg2">{s.image ? (s.image.startsWith("data:video/") ? <video src={s.image} className="h-full w-full object-cover" /> : <img src={s.image} alt="" className="h-full w-full object-cover" />) : <span className="grid h-full place-items-center text-xs font-bold">Aa</span>}</span>
                       <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{s.text || (s.image?.startsWith("data:video/") ? "Vidéo" : "Photo")}</span><span className="text-xs text-muted">{heure(s.createdAt)}</span></span>
@@ -218,11 +255,11 @@ export function Statuts({ me, notify }: { me: string; notify: (s: string) => voi
         <div role="dialog" aria-modal="true" aria-label="Lecture du statut" className="fixed inset-0 z-[90] flex items-center justify-center bg-black">
           <div className="relative flex h-[100dvh] w-full max-w-lg flex-col overflow-hidden bg-[#101010] sm:h-[min(92dvh,850px)] sm:rounded-2xl">
             <div className="absolute inset-x-0 top-0 z-20 flex gap-1 px-3 pt-3">
-              {groups[viewer.group].items.map((s, i) => <div key={s.id} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/30"><div key={`${s.id}-${viewer.item}`} className="h-full rounded-full bg-white" style={{ width: i < viewer.item ? "100%" : i > viewer.item ? "0%" : paused ? "35%" : "100%", transformOrigin: "left", animation: i === viewer.item && !paused ? `status-progress ${current.image?.startsWith("data:video/") ? 12 : 6}s linear forwards` : "none" }} /></div>)}
+              {visibleGroups[viewer.group].items.map((s, i) => <div key={s.id} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/30"><div key={`${s.id}-${viewer.item}`} className="h-full rounded-full bg-white" style={{ width: i < viewer.item ? "100%" : i > viewer.item ? "0%" : paused ? "35%" : "100%", transformOrigin: "left", animation: i === viewer.item && !paused ? `status-progress ${current.image?.startsWith("data:video/") ? 12 : 6}s linear forwards` : "none" }} /></div>)}
             </div>
             <header className="absolute inset-x-0 top-5 z-20 flex items-center gap-3 bg-gradient-to-b from-black/65 to-transparent px-4 pb-8 pt-3 text-white">
-              <Avatar name={groups[viewer.group].name} seed={groups[viewer.group].profileId} size={38} />
-              <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{groups[viewer.group].name}</p><p className="text-xs text-white/70">{heure(current.createdAt)}</p></div>
+              <Avatar name={visibleGroups[viewer.group].name} seed={visibleGroups[viewer.group].profileId} size={38} />
+              <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{visibleGroups[viewer.group].name}</p><p className="text-xs text-white/70">{heure(current.createdAt)}</p></div>
               <button type="button" onClick={() => setPaused(v => !v)} className="rounded-full p-2 hover:bg-white/15" aria-label={paused ? "Reprendre" : "Mettre en pause"}>{paused ? <Play size={19} /> : <Pause size={19} />}</button>
               {current.profileId === me && <button type="button" onClick={() => void supprimer(current)} className="rounded-full p-2 hover:bg-white/15" aria-label="Supprimer"><Trash2 size={19} /></button>}
               <button type="button" onClick={() => { setViewer(null); setOpened(true); }} className="rounded-full p-2 hover:bg-white/15" aria-label="Fermer"><X size={22} /></button>
