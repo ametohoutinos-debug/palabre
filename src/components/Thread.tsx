@@ -44,7 +44,7 @@ export interface PendingMessage {
   mediaName: string | null;
   mediaSize: number | null;
   durationMs: number | null;
-  expiresAt?: string | null;
+  expiresAt: string | null;
   status: MsgStatus;
   createdAt: string;
 }
