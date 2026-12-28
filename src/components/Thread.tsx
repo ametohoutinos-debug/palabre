@@ -267,11 +267,13 @@ function VoiceBubble({
 function Composer({
   conversationId,
   isGroup,
+  members,
   onSend,
   notify,
 }: {
   conversationId: string;
   isGroup: boolean;
+  members: { id: string; name: string }[];
   onSend: (p: SendPayload) => void;
   notify: (m: string) => void;
 }) {
@@ -297,6 +299,17 @@ function Composer({
   const [emojis, setEmojis] = useState(false);
   const [stickers, setStickers] = useState(false);
   const [expiresInHours, setExpiresInHours] = useState(0);
+  const mentionMatch = isGroup ? text.match(/(?:^|\s)@([^\s@]*)$/) : null;
+  const mentionSuggestions = mentionMatch
+    ? members.filter((member) => member.name.toLowerCase().includes(mentionMatch[1].toLowerCase())).slice(0, 5)
+    : [];
+  function insertMention(member: { id: string; name: string }) {
+    const match = text.match(/(?:^|\s)@([^\s@]*)$/);
+    if (!match) return;
+    const prefix = text.slice(0, text.length - match[0].length);
+    setText(`${prefix}${prefix && !/\s$/.test(prefix) ? " " : ""}@${member.name} `);
+    document.querySelector<HTMLTextAreaElement>("textarea[placeholder='Message…']")?.focus();
+  }
 
   useEffect(() => {
     const reply = (e: Event) => {
@@ -589,6 +602,17 @@ function Composer({
           <option value={24}>24 heures</option>
           <option value={168}>7 jours</option>
         </select>
+        {mentionSuggestions.length > 0 && (
+          <div className="absolute bottom-14 left-12 z-30 max-h-56 w-64 overflow-y-auto rounded-2xl border border-line bg-panel p-1.5 shadow-xl">
+            <p className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-faint">Mentionner un membre</p>
+            {mentionSuggestions.map((member) => (
+              <button key={member.id} type="button" onClick={() => insertMention(member)} className="flex w-full items-center rounded-xl px-3 py-2 text-left text-sm hover:bg-bg2">
+                <span className="mr-2 grid h-7 w-7 place-items-center rounded-full bg-claysoft text-xs font-bold text-clay">{member.name.slice(0, 1).toUpperCase()}</span>
+                <span className="truncate">{member.name}</span>
+              </button>
+            ))}
+          </div>
+        )}
         <textarea
           rows={1}
           value={text}
@@ -1063,7 +1087,7 @@ export function Thread({
         </div>
       </div>
 
-      <Composer key={conversation.id} conversationId={conversation.id} isGroup={isGroup} onSend={onSend} notify={notify} />
+      <Composer key={conversation.id} conversationId={conversation.id} isGroup={isGroup} members={conversation.members.filter((member) => member.id !== me.id).map(({ id, name }) => ({ id, name }))} onSend={onSend} notify={notify} />
 
       {/* Signalement */}
       {reporting && (
