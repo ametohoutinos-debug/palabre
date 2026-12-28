@@ -12,6 +12,7 @@ import {
   Mic,
   MoreVertical,
   Paperclip,
+  Reply,
   Pause,
   Play,
   Search,
@@ -1040,7 +1041,7 @@ export function Thread({
                         <AnimatedSticker stickerKey={(m.body ?? "").slice(STICKER_PREFIX.length)} />
                       ) : (
                         <div
-                          className={`max-w-[min(86%,34rem)] whitespace-pre-wrap break-words rounded-2xl border px-3.5 py-2.5 text-[14.5px] leading-[1.45] shadow-sm ${
+                          className={`group max-w-[min(86%,34rem)] whitespace-pre-wrap break-words rounded-2xl border px-3.5 py-2.5 text-[14.5px] leading-[1.45] shadow-sm ${
                             mine
                               ? "rounded-br-md border-transparent bg-[#d9fdd3] text-[#173b2b] dark:bg-[#075e54] dark:text-white"
                               : "rounded-bl-md border-line bg-white text-[#202c33] dark:bg-[#202c33] dark:text-[#e9edef]"
@@ -1050,6 +1051,18 @@ export function Thread({
                             <span className="label mb-1 block" style={{ color: "var(--clay)" }}>{sender.name}</span>
                           )}
                           {riche(m.body ?? "")}
+                          <div className="mt-1 flex justify-end">
+                            <button
+                              type="button"
+                              title="Répondre à ce message"
+                              aria-label="Répondre à ce message"
+                              onClick={() => window.dispatchEvent(new CustomEvent("palabre:reply", { detail: m.body ?? "" }))}
+                              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] opacity-50 transition hover:bg-black/5 hover:opacity-100 focus:opacity-100 dark:hover:bg-white/10 sm:opacity-0 sm:group-hover:opacity-100"
+                            >
+                              <Reply size={13} />
+                              <span>Répondre</span>
+                            </button>
+                          </div>
                         </div>
                       )
                     )}
