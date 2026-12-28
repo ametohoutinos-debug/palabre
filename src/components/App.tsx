@@ -244,6 +244,7 @@ export default function App() {
           mediaName: payload.mediaName ?? null,
           mediaSize: payload.mediaSize ?? null,
           durationMs: payload.durationMs ?? null,
+          expiresAt: payload.expiresInHours ? new Date(Date.now() + payload.expiresInHours * 3_600_000).toISOString() : null,
           status: "sent",
           createdAt: new Date().toISOString(),
         },
