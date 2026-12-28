@@ -7,6 +7,7 @@ import {
   LogOut,
   Moon,
   Search,
+  Share2,
   ShieldCheck,
   Sun,
   Wifi,
@@ -223,6 +224,23 @@ export function ProfileModal({
     }
   }
 
+  async function shareContact() {
+    const contactName = name.trim() || me.name;
+    const message = `Retrouve-moi sur Palabre !\nNom : ${contactName}\nTéléphone : ${me.phone}\nApplication : https://palabre-jswa.onrender.com`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `Contact Palabre · ${contactName}`, text: message });
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(message);
+        notify("Coordonnées copiées. Vous pouvez les partager.");
+      } else {
+        notify("Le partage n’est pas disponible sur ce navigateur.");
+      }
+    } catch (error) {
+      if ((error as Error).name !== "AbortError") notify("Impossible de partager ce contact.");
+    }
+  }
+
   async function save() {
     setBusy(true);
     try {
@@ -288,6 +306,14 @@ export function ProfileModal({
             )}
           </div>
         </div>
+
+        <button
+          type="button"
+          onClick={() => void shareContact()}
+          className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-line2 px-4 py-3 text-[13.5px] font-semibold hover:bg-bg2"
+        >
+          <Share2 size={16} /> Partager mon contact Palabre
+        </button>
 
         <Field label="Nom affiché" hint="Visible par tous vos contacts.">
           <input
