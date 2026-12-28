@@ -49,6 +49,8 @@ export const POST = route(async (req: NextRequest) => {
       about: row.about,
       phone: row.phone,
       photoUrl: row.photoUrl,
+      readReceiptsEnabled: row.readReceiptsEnabled,
+      presenceEnabled: row.presenceEnabled,
     },
   });
 });
