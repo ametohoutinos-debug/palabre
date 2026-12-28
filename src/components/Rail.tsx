@@ -84,7 +84,7 @@ export function Rail({
   return (
     <div className="flex h-full min-h-0 flex-col border-line bg-panel lg:border-r">
       {/* Onglets */}
-      <div className="flex shrink-0 items-stretch border-b border-line">
+      <div className="order-last flex shrink-0 items-stretch border-t border-line">
         {(["discussions", "contacts"] as const).map((t) => (
           <button
             key={t}
@@ -100,6 +100,7 @@ export function Rail({
             )}
           </button>
         ))}
+        <button type="button" onClick={() => window.dispatchEvent(new Event("palabre:statuts"))} className="flex-1 px-4 py-3.5 text-[13px] font-semibold text-faint">Statuts</button>
         {tab === "contacts" && (
           <button
             type="button"

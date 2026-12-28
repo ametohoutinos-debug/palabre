@@ -1,6 +1,6 @@
 "use client";
-import { useState } from "react";
-import { readAsDataURL } from "@/lib/media";
+import { useEffect, useState } from "react";
+import { preparerVideo } from "@/lib/video";
 
 function Media({ src, className }: { src: string; className: string }) {
   return src.startsWith("data:video/")
@@ -37,6 +37,11 @@ export function Statuts({ me, notify }: { me: string; notify: (s: string) => voi
     if (!res?.ok) return notify("Statuts indisponibles (erreur " + (res?.status ?? "réseau") + ")");
     setList((await res.json()).statuses);
   }
+  useEffect(() => {
+    const ouvrir = () => void charger();
+    window.addEventListener("palabre:statuts", ouvrir);
+    return () => window.removeEventListener("palabre:statuts", ouvrir);
+  });
   async function publier() {
     const res = await fetch("/api/statuses", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, image }) }).catch(() => null);
     if (!res?.ok) return notify("Publication impossible");
@@ -47,7 +52,6 @@ export function Statuts({ me, notify }: { me: string; notify: (s: string) => voi
 
   return (
     <>
-      <button type="button" onClick={() => void charger()} className="fixed bottom-24 right-4 z-40 rounded-full bg-clay px-4 py-3 text-sm font-semibold text-white shadow-lg">◎ Statuts</button>
       {list && (
         <div role="dialog" aria-modal="true" aria-label="Statuts" className="fixed inset-0 z-[70] overflow-y-auto bg-bg p-4 text-ink">
           <div className="mx-auto max-w-md">
@@ -61,8 +65,7 @@ export function Statuts({ me, notify }: { me: string; notify: (s: string) => voi
               <label className="cursor-pointer text-sm underline">
                 Ajouter une photo ou vidéo
                 <input type="file" accept="image/*,video/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) if (!f.type.startsWith("video/")) void reduire(f).then(setImage).catch(() => notify("Image non lisible"));
-                  else if (f.size > 1_000_000) notify("Vidéo trop lourde : 1 Mo maximum (quelques secondes).");
-                  else void readAsDataURL(f).then(setImage).catch(() => notify("Vidéo non lisible"));
+                  else { notify("Préparation de la vidéo… gardez l'écran allumé."); void preparerVideo(f).then(setImage).catch(() => notify("Vidéo non lisible ou trop lourde")); }
                   e.target.value = ""; }} />
               </label>
               <button type="button" onClick={() => void publier()} className="rounded-full bg-clay px-5 py-2 font-semibold text-white">Publier</button>

@@ -129,7 +129,7 @@ export const PATCH = route(async (req: NextRequest) => {
   const mine = m.senderId === me.id;
   let set: Partial<typeof messages.$inferInsert>;
   if (b.action === "ouvrir" && !mine && m.mediaName === "vue-unique") {
-    set = { kind: "text", body: "👁 Photo à vue unique ouverte", mediaUrl: null, mediaName: null, mediaSize: null };
+    set = { kind: "text", body: "👁 Vue unique ouverte", mediaUrl: null, mediaName: null, mediaSize: null };
   } else if (b.action === "react") {
     const emoji = String(b.emoji ?? "").slice(0, 8);
     const r = JSON.parse(m.reactions || "{}");

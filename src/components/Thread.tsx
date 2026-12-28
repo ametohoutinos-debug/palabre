@@ -23,6 +23,7 @@ import { Avatar } from "@/components/Avatar";
 import { Mark } from "@/components/Logo";
 import { Btn, Dots, Field, IconBtn, Sheet, Ticks, inputCls } from "@/components/ui";
 import { dayKey, dayLabel, formatBytes, formatDuration, timeLabel } from "@/lib/format";
+import { preparerVideo } from "@/lib/video";
 import { documentToDataUrl, imageToDataUrl, blobToDataURL } from "@/lib/media";
 import type {
   ConversationView,
@@ -65,7 +66,9 @@ async function voirUneFois(id: string, conversationId: string, url: string | nul
   if (!res?.ok) return notify("Impossible d'ouvrir la photo");
   const fond = document.createElement("div");
   fond.style.cssText = "position:fixed;inset:0;z-index:100;background:#000;display:flex;align-items:center;justify-content:center";
-  const img = document.createElement("img");
+  const video = url.startsWith("data:video/");
+  const img = document.createElement(video ? "video" : "img") as HTMLImageElement | HTMLVideoElement;
+  if (img instanceof HTMLVideoElement) { img.controls = true; img.autoplay = true; img.playsInline = true; }
   img.src = url;
   img.style.cssText = "max-width:100%;max-height:100%";
   fond.appendChild(img);
@@ -190,6 +193,7 @@ function Composer({
   const [secs, setSecs] = useState(0);
   const photoRef = useRef<HTMLInputElement>(null);
   const unique = useRef(false);
+  const videoRef = useRef<HTMLInputElement>(null);
   const docRef = useRef<HTMLInputElement>(null);
   const recorder = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
@@ -257,6 +261,17 @@ function Composer({
       onSend({ kind: "image", mediaUrl: url, body: null, mediaName: unique.current ? "vue-unique" : null });
     } catch (e) {
       notify((e as Error).message);
+    }
+  }
+
+  async function pickVideo(file: File | undefined) {
+    if (!file) return;
+    notify("Préparation de la vidéo… restez dans cette discussion.");
+    try {
+      const url = await preparerVideo(file);
+      onSend({ kind: "document", mediaUrl: url, mediaName: unique.current ? "vue-unique" : "video", mediaSize: Math.round(url.length * 0.75) });
+    } catch {
+      notify("Vidéo non lisible ou trop lourde.");
     }
   }
 
@@ -367,6 +382,16 @@ function Composer({
           }}
         />
         <input
+          ref={videoRef}
+          type="file"
+          accept="video/*"
+          className="hidden"
+          onChange={(e) => {
+            void pickVideo(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
+        <input
           ref={docRef}
           type="file"
           className="hidden"
@@ -387,6 +412,8 @@ function Composer({
               {[
                 { label: "Photo", icon: <Camera size={16} />, run: () => { unique.current = false; photoRef.current?.click(); } },
                 { label: "Photo vue unique", icon: <span>👁</span>, run: () => { unique.current = true; photoRef.current?.click(); } },
+                { label: "Vidéo", icon: <span>🎬</span>, run: () => { unique.current = false; videoRef.current?.click(); } },
+                { label: "Vidéo vue unique", icon: <span>👁</span>, run: () => { unique.current = true; videoRef.current?.click(); } },
                 { label: "Document", icon: <FileText size={16} />, run: () => docRef.current?.click() },
                 { label: "Message vocal", icon: <Mic size={16} />, run: () => void startRecording() },
                 { label: "Sondage", icon: <span>📊</span>, run: sondage },
@@ -747,7 +774,11 @@ export function Thread({
                     )}
 
                     {m.kind === "document" &&
-                      (m.mediaUrl?.startsWith("data:video/") ? (
+                      (m.mediaName === "vue-unique" ? (
+                        <button type="button" disabled={mine} className="rounded-2xl border border-line bg-bubble px-4 py-3 text-[14px]" onClick={() => voirUneFois(m.id, m.conversationId, m.mediaUrl, notify)}>
+                          👁 {mine ? "Vidéo à vue unique envoyée" : "Voir la vidéo (une seule fois)"}
+                        </button>
+                      ) : m.mediaUrl?.startsWith("data:video/") ? (
                         <video src={m.mediaUrl} controls playsInline preload="metadata" className="max-h-80 w-[min(80%,22rem)] rounded-2xl bg-black" />
                       ) : m.mediaUrl ? (
                         <a
