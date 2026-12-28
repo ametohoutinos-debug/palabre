@@ -203,6 +203,7 @@ function Composer({
   const cancelRef = useRef(false);
   const lastTyping = useRef(0);
   const [emojis, setEmojis] = useState(false);
+  const [stickers, setStickers] = useState(false);
   const [expiresInHours, setExpiresInHours] = useState(0);
 
   useEffect(() => {
@@ -445,13 +446,26 @@ function Composer({
         )}
 
         {emojis && (
-          <div className="absolute bottom-full left-2 right-2 z-30 mb-2 grid max-w-sm grid-cols-8 gap-1 rounded-2xl border border-line bg-raised p-3 shadow-xl">
+          <div className="absolute bottom-full left-2 z-30 mb-2 grid w-[min(340px,calc(100vw-2rem))] grid-cols-8 gap-1 rounded-2xl border border-line bg-raised p-3 shadow-xl">
+            <p className="col-span-8 px-1 pb-1 text-xs font-semibold text-muted">Émojis</p>
             {"😀 😂 😊 😍 😘 😎 🤔 😅 😢 😭 😡 😴 🙏 👍 👎 👏 🙌 💪 🤝 👋 ❤️ 🔥 🎉 ✨ ✅ ❌ 📌 📞 📚 💊 ☕ 🌍".split(" ").map((x) => (
-              <button type="button" key={x} className="text-2xl" onClick={() => setText((v) => v + x)}>{x}</button>
+              <button type="button" key={x} className="rounded-lg py-1 text-2xl hover:bg-bg2" onClick={() => setText((v) => v + x)}>{x}</button>
             ))}
           </div>
         )}
-        <button type="button" aria-label="Emojis" aria-expanded={emojis} onClick={() => setEmojis((v) => !v)} className="h-11 w-9 shrink-0 text-2xl">😊</button>
+        {stickers && (
+          <div className="absolute bottom-full left-2 z-30 mb-2 w-[min(340px,calc(100vw-2rem))] rounded-2xl border border-line bg-raised p-3 shadow-xl">
+            <div className="mb-2 flex items-center justify-between"><p className="text-xs font-semibold text-muted">Stickers Palabre</p><button type="button" onClick={() => setStickers(false)} className="text-xs text-muted">Fermer</button></div>
+            <div className="grid grid-cols-5 gap-2">
+              {["🥰","😂","😍","😭","😘","🤗","🥳","😎","🤩","😴","😇","🤔","😱","🙄","😜","❤️","💖","💔","🔥","👏","🙏","👍","👎","🎉","💯","🌹","🫶","🤝","💪","✨"].map((x) => (
+                <button type="button" key={x} title="Envoyer le sticker" className="rounded-xl bg-bg2 py-2 text-3xl transition-transform hover:scale-110" onClick={() => { onSend({ kind: "text", body: x, expiresInHours }); setStickers(false); setEmojis(false); }}>{x}</button>
+              ))}
+            </div>
+            <p className="mt-2 text-[11px] text-faint">Touchez un sticker pour l’envoyer directement.</p>
+          </div>
+        )}
+        <button type="button" aria-label="Émojis" aria-expanded={emojis} onClick={() => { setEmojis((v) => !v); setStickers(false); }} className="h-11 w-9 shrink-0 text-2xl">😊</button>
+        <button type="button" aria-label="Stickers" aria-expanded={stickers} onClick={() => { setStickers((v) => !v); setEmojis(false); }} className="grid h-10 w-8 shrink-0 place-items-center text-xl" title="Stickers">🧸</button>
         <select
           aria-label="Expiration du message"
           value={expiresInHours}
@@ -713,14 +727,10 @@ export function Thread({
             return (
               <div key={m.id}>
                 {showDay && (
-                  <div className="flex items-center pt-4 pb-1.5">
-                    <div className="min-w-0 flex-1 pr-3">
-                      <span className="label rounded-full bg-bg2 px-2.5 py-1 text-muted">
-                        {dayLabel(m.createdAt)}
-                      </span>
-                      <div className="mt-1.5 h-px bg-line" />
-                    </div>
-                    <div className="w-12 shrink-0 self-stretch border-l border-line sm:w-14" />
+                  <div className="flex justify-center py-4">
+                    <span className="rounded-full border border-line/70 bg-panel/90 px-3 py-1 text-[11px] font-medium text-muted shadow-sm backdrop-blur">
+                      {dayLabel(m.createdAt)}
+                    </span>
                   </div>
                 )}
                 <div
@@ -728,14 +738,14 @@ export function Thread({
                   style={isNew ? { animationDelay: `${(i % 3) * 45}ms` } : undefined}
                 >
                   <div
-                    className={`flex min-w-0 flex-1 pr-3 ${mine ? "justify-end" : "justify-start"}`}
+                    className={`flex min-w-0 flex-1 px-1 py-0.5 ${mine ? "justify-end" : "justify-start"}`}
                   >
                     {m.kind === "text" && (
                       <div
-                        className={`max-w-[min(80%,34rem)] whitespace-pre-wrap break-words rounded-2xl border px-3.5 py-2 text-[14.5px] leading-[1.45] ${
+                        className={`max-w-[min(86%,34rem)] whitespace-pre-wrap break-words rounded-2xl border px-3.5 py-2.5 text-[14.5px] leading-[1.45] shadow-sm ${
                           mine
-                            ? "rounded-tr-md border-transparent bg-clay text-white shadow-md"
-                            : "rounded-tl-md border-line bg-bubble text-ink"
+                            ? "rounded-br-md border-transparent bg-[#d9fdd3] text-[#173b2b] dark:bg-[#075e54] dark:text-white"
+                            : "rounded-bl-md border-line bg-white text-[#202c33] dark:bg-[#202c33] dark:text-[#e9edef]"
                         }`}
                       >
                         {isGroup && !mine && sender && (
@@ -831,7 +841,7 @@ export function Thread({
 
                   <div className="self-end pr-1"><Actions m={m} me={me.id} notify={notify} /></div>
 
-                  <div className="flex w-12 shrink-0 flex-col items-end gap-1 self-stretch border-l border-line pt-1.5 pl-2 sm:w-14">
+                  <div className="flex shrink-0 flex-col items-end gap-1 self-end pb-1 pl-1.5">
                     <span className="font-mono text-[10px] text-faint tnum">
                       {timeLabel(m.createdAt)}
                     </span>
