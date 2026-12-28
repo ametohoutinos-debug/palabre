@@ -630,6 +630,10 @@ export function Thread({
   const [confirmBlock, setConfirmBlock] = useState<PublicProfile | null>(null);
   const [reason, setReason] = useState("spam");
   const [details, setDetails] = useState("");
+  const [groupPanel, setGroupPanel] = useState(false);
+  const [groupState, setGroupState] = useState<{ admin: boolean; muted: boolean; membres: { id: string; name: string; role: "admin" | "member" }[] } | null>(null);
+  const [groupPhone, setGroupPhone] = useState("");
+  const [groupBusy, setGroupBusy] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const isGroup = conversation?.type === "group";
@@ -658,7 +662,37 @@ export function Thread({
     setMenu(false);
     setSearching(false);
     setQuery("");
+    setGroupPanel(false);
+    setGroupState(null);
+    setGroupPhone("");
   }, [conversation?.id]);
+
+  useEffect(() => {
+    if (!groupPanel || !conversation || !isGroup) return;
+    let cancelled = false;
+    void fetch(`/api/options?conversation=${encodeURIComponent(conversation.id)}`, { cache: "no-store" })
+      .then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Chargement du groupe impossible.");
+        if (!cancelled) setGroupState(data);
+      })
+      .catch((error) => notify((error as Error).message));
+    return () => { cancelled = true; };
+  }, [groupPanel, conversation?.id, isGroup, notify]);
+
+  async function groupAction(action: "mute" | "add" | "remove" | "admin", id?: string) {
+    if (!conversation || groupBusy) return;
+    setGroupBusy(true);
+    try {
+      const res = await fetch("/api/options", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId: conversation.id, action, ...(id ? { id } : {}), ...(action === "add" ? { phone: groupPhone } : {}) }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Action impossible.");
+      setGroupState(data);
+      if (action === "add") setGroupPhone("");
+      notify(action === "mute" ? (data.muted ? "Groupe mis en sourdine." : "Notifications du groupe réactivées.") : action === "add" ? "Membre ajouté." : action === "admin" ? "Administrateur mis à jour." : "Membre retiré.");
+    } catch (error) { notify((error as Error).message); }
+    finally { setGroupBusy(false); }
+  }
 
   if (!conversation) {
     return (
@@ -766,6 +800,11 @@ export function Thread({
                 >
                   <User size={16} className="text-muted" /> Mon profil
                 </button>
+                {isGroup && (
+                  <button type="button" onClick={() => { setMenu(false); setGroupPanel(true); }} className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-[14px] hover:bg-bg2">
+                    <User size={16} className="text-muted" /> Gérer le groupe
+                  </button>
+                )}
                 {!isGroup && other && (
                   <>
                     <button
@@ -795,6 +834,19 @@ export function Thread({
           )}
         </div>
       </header>
+
+      {groupPanel && isGroup && (
+        <div role="dialog" aria-modal="true" aria-label="Gestion du groupe" className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-3">
+          <section className="max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-line bg-panel p-5 shadow-2xl">
+            <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="text-lg font-bold">Gestion du groupe</h2><p className="text-xs text-muted">{conversation.members.length} membres · {title}</p></div><button type="button" onClick={() => setGroupPanel(false)} className="rounded-full p-2 hover:bg-bg2" aria-label="Fermer"><X size={19} /></button></div>
+            <button type="button" disabled={groupBusy} onClick={() => void groupAction("mute")} className="mb-4 flex w-full items-center justify-between rounded-xl border border-line px-3 py-3 text-sm font-semibold hover:bg-bg2"><span>{groupState?.muted ? "Réactiver les notifications" : "Mettre en sourdine"}</span><span className="text-xs text-muted">{groupState?.muted ? "Désactivées" : "Activées"}</span></button>
+            {groupState?.admin && <div className="mb-4 rounded-xl border border-line p-3"><p className="mb-2 text-sm font-semibold">Ajouter un membre par numéro</p><div className="flex gap-2"><input value={groupPhone} onChange={(e) => setGroupPhone(e.target.value)} placeholder="Numéro de téléphone" className="min-w-0 flex-1 rounded-lg border border-line bg-raised px-3 py-2 text-sm outline-none focus:border-clay" /><button type="button" disabled={groupBusy || groupPhone.trim().length < 5} onClick={() => void groupAction("add")} className="rounded-lg bg-clay px-3 py-2 text-sm font-semibold text-white disabled:opacity-40">Ajouter</button></div></div>}
+            <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">Participants</p>
+            <div className="space-y-2">{(groupState?.membres ?? conversation.members.map((m) => ({ id: m.id, name: m.name, role: m.role }))).map((m) => <div key={m.id} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2.5"><span className="min-w-0 flex-1 truncate text-sm font-medium">{m.name}{m.id === me.id ? " (vous)" : ""}</span><span className="text-xs text-muted">{m.role === "admin" ? "Admin" : "Membre"}</span>{groupState?.admin && m.id !== me.id && m.role !== "admin" && <button type="button" disabled={groupBusy} onClick={() => void groupAction("admin", m.id)} className="rounded-lg border border-line px-2 py-1 text-xs hover:bg-bg2">Promouvoir</button>}{groupState?.admin && m.id !== me.id && <button type="button" disabled={groupBusy} onClick={() => { if (window.confirm("Retirer " + m.name + " du groupe ?")) void groupAction("remove", m.id); }} className="rounded-lg px-2 py-1 text-xs text-red-600 hover:bg-bg2">Retirer</button>}</div>)}</div>
+            {!groupState?.admin && <p className="mt-3 text-xs text-muted">Seuls les administrateurs peuvent ajouter ou retirer des membres et nommer des administrateurs.</p>}
+          </section>
+        </div>
+      )}
 
       {searching && query && (
         <div className="shrink-0 border-b border-line bg-bg2 px-5 py-2 font-mono text-[11.5px] text-muted tnum">
