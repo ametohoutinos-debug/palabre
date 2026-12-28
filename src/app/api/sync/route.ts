@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { db } from "@/db";
 import {
@@ -41,9 +41,6 @@ export const GET = route(async (req: NextRequest) => {
   const url = new URL(req.url);
   const activeId = url.searchParams.get("conversation");
   const nowDate = new Date();
-  // Nettoyage serveur des messages arrivés à expiration.
-  await db.delete(messages).where(and(sql`${messages.expiresAt} IS NOT NULL`, lt(messages.expiresAt, nowDate)));
-
   const memberships = await db
     .select({
       conversationId: conversationMembers.conversationId,
@@ -179,16 +176,25 @@ export const GET = route(async (req: NextRequest) => {
       };
     });
 
-    // Seule la date de lecture de cet utilisateur est mise à jour.
-    await db
-      .update(conversationMembers)
-      .set({ lastReadAt: new Date() })
-      .where(
-        and(
-          eq(conversationMembers.conversationId, activeId),
-          eq(conversationMembers.profileId, me.id),
-        ),
-      );
+    // N'écrire l'accusé de lecture que si un nouveau message entrant
+    // est arrivé depuis la dernière lecture.
+    const myReceipt = receiptMembers.find((member) => member.profileId === me.id);
+    const hasUnreadIncoming = rowsMsgs.some(
+      (message) =>
+        message.senderId !== me.id &&
+        (!myReceipt?.lastReadAt || message.createdAt > myReceipt.lastReadAt),
+    );
+    if (hasUnreadIncoming) {
+      await db
+        .update(conversationMembers)
+        .set({ lastReadAt: new Date() })
+        .where(
+          and(
+            eq(conversationMembers.conversationId, activeId),
+            eq(conversationMembers.profileId, me.id),
+          ),
+        );
+    }
 
     const active = conversations.find((c) => c.id === activeId);
     if (active) active.unread = 0;

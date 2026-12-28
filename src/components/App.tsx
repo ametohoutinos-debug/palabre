@@ -48,6 +48,7 @@ export default function App() {
   const activeRef = useRef<string | null>(null);
   const meRef = useRef<PublicProfile | null>(null);
   const seqRef = useRef(0);
+  const syncInFlightRef = useRef(false);
   const seenRef = useRef<Set<string>>(new Set());
   const primedRef = useRef(false);
   const notifRef = useRef(false);
@@ -94,6 +95,10 @@ export default function App() {
   }, []);
 
   const sync = useCallback(async () => {
+    // Une seule synchronisation à la fois : les requêtes lentes ne doivent
+    // pas s'annuler mutuellement et empêcher l'affichage des nouveaux messages.
+    if (syncInFlightRef.current) return;
+    syncInFlightRef.current = true;
     const conv = activeRef.current;
     const seq = ++seqRef.current;
     try {
@@ -108,9 +113,9 @@ export default function App() {
         setBooted(true);
         return;
       }
-      if (!res.ok || seq !== seqRef.current) return;
+      if (!res.ok || seq !== seqRef.current || conv !== activeRef.current) return;
       const data: SyncResponse = await res.json();
-      if (seq !== seqRef.current) return;
+      if (seq !== seqRef.current || conv !== activeRef.current) return;
 
       setOffline(false);
       setMe(data.me);
@@ -167,6 +172,8 @@ export default function App() {
           if (saved.length) setMessages((prev) => (prev.length ? prev : saved));
         } catch {}
       }
+    } finally {
+      syncInFlightRef.current = false;
     }
   }, [pushNotif]);
 

@@ -119,11 +119,14 @@ export const POST = route(async (req: NextRequest) => {
     createdAt: row.createdAt.toISOString(),
     expiresAt: row.expiresAt?.toISOString() ?? null,
   };
-  const destinataires = await db
+  // La notification est déclenchée après l'enregistrement, sans retarder
+  // la réponse HTTP qui confirme l'envoi du message.
+  void db
     .select()
     .from(conversationMembers)
-    .where(and(eq(conversationMembers.conversationId, conversationId), ne(conversationMembers.profileId, me.id)));
-  await notifier(destinataires.filter((d) => !d.muted).map((d) => d.profileId), "Nouveau message");
+    .where(and(eq(conversationMembers.conversationId, conversationId), ne(conversationMembers.profileId, me.id)))
+    .then((destinataires) => notifier(destinataires.filter((d) => !d.muted).map((d) => d.profileId), "Nouveau message"))
+    .catch((error) => console.error("[push:dispatch]", error));
   return json({ message: view });
 });
 
