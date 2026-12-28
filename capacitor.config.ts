@@ -1,7 +1,7 @@
 const config = {
   appId: "tg.palabre.app",
   appName: "PALABRE",
-  webDir: "out",
+  webDir: "public",
   server: process.env.PALABRE_WEB_URL
     ? { url: process.env.PALABRE_WEB_URL, cleartext: false }
     : undefined,
