@@ -61,6 +61,7 @@ export function Actions({ m, me, notify }: { m: MessageView; me: string; notify:
                 {m.kind === "text" && <button className={btn} onClick={() => { fermer(); window.dispatchEvent(new CustomEvent("palabre:reply", { detail: m.body })); }}>Répondre</button>}
                 {m.kind === "text" && <button className={btn} onClick={() => { fermer(); void navigator.clipboard.writeText(m.body ?? "").then(() => notify("Message copié")); }}>Copier</button>}
                 {m.mediaName !== "vue-unique" && <button className={btn} onClick={() => void transferer()}>Transférer</button>}
+                <button className={btn} onClick={() => void agir(m.pinnedAt ? "unpin" : "pin", {}, m.pinnedAt ? "Message désépinglé" : "Message épinglé")}>{m.pinnedAt ? "Désépingler le message" : "Épingler le message"}</button>
                 {m.kind === "text" && <button className={btn} onClick={() => {
                   const l = JSON.parse(localStorage.getItem("palabre-favoris") ?? "[]").filter((f: { id: string }) => f.id !== m.id);
                   localStorage.setItem("palabre-favoris", JSON.stringify([{ id: m.id, conv: m.conversationId, body: m.body }, ...l].slice(0, 100)));
