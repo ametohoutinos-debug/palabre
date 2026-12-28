@@ -99,8 +99,8 @@ export function Statuts({ me, notify }: { me: string; notify: (s: string) => voi
     const nextItem = viewer.item + direction;
     if (nextItem >= 0 && nextItem < group.items.length) return setViewer({ ...viewer, item: nextItem });
     const nextGroup = viewer.group + direction;
-    if (nextGroup >= 0 && nextGroup < groups.length) {
-      setViewer({ group: nextGroup, item: direction > 0 ? 0 : groups[nextGroup].items.length - 1 });
+    if (nextGroup >= 0 && nextGroup < visibleGroups.length) {
+      setViewer({ group: nextGroup, item: direction > 0 ? 0 : visibleGroups[nextGroup].items.length - 1 });
     } else setViewer(null);
   }, [visibleGroups, viewer]);
 
@@ -259,7 +259,7 @@ export function Statuts({ me, notify }: { me: string; notify: (s: string) => voi
             </div>
             <header className="absolute inset-x-0 top-5 z-20 flex items-center gap-3 bg-gradient-to-b from-black/65 to-transparent px-4 pb-8 pt-3 text-white">
               <Avatar name={visibleGroups[viewer.group].name} seed={visibleGroups[viewer.group].profileId} size={38} />
-              <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{groups[viewer.group].name}</p><p className="text-xs text-white/70">{heure(current.createdAt)}</p></div>
+              <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{visibleGroups[viewer.group].name}</p><p className="text-xs text-white/70">{heure(current.createdAt)}</p></div>
               <button type="button" onClick={() => setPaused(v => !v)} className="rounded-full p-2 hover:bg-white/15" aria-label={paused ? "Reprendre" : "Mettre en pause"}>{paused ? <Play size={19} /> : <Pause size={19} />}</button>
               {current.profileId === me && <button type="button" onClick={() => void supprimer(current)} className="rounded-full p-2 hover:bg-white/15" aria-label="Supprimer"><Trash2 size={19} /></button>}
               <button type="button" onClick={() => { setViewer(null); setOpened(true); }} className="rounded-full p-2 hover:bg-white/15" aria-label="Fermer"><X size={22} /></button>
