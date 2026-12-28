@@ -278,3 +278,17 @@ button{-webkit-tap-highlight-color:transparent}
 .palabre-sticker-art{display:inline-block;font-size:clamp(3.7rem,12vw,5.2rem);line-height:1.12;transform-origin:center}
 .palabre-sticker-label{font-size:10px;font-weight:600;letter-spacing:.04em;color:var(--faint)}
 @media(prefers-reduced-motion:reduce){.sticker-bounce,.sticker-heart,.sticker-shake,.sticker-dance,.sticker-pop,.sticker-flicker,.sticker-float,.sticker-clap{animation:none!important}}
+
+
+/* Composeur compact : garde le bouton vocal entièrement visible sur petits écrans */
+@media (max-width: 640px) {
+  .palabre-composer-row { gap: 4px; }
+  .palabre-emoji-toggle { width: 28px; height: 40px; font-size: 19px; }
+  .palabre-sticker-toggle { width: 28px; height: 40px; font-size: 17px; }
+  .palabre-message-input { min-height: 40px; padding: 8px 10px; font-size: 14px; }
+  .palabre-voice-send { width: 40px; height: 40px; flex: 0 0 40px; }
+}
+@media (max-width: 360px) {
+  .palabre-composer-row { gap: 3px; }
+  .palabre-message-input { padding-left: 8px; padding-right: 8px; }
+}
