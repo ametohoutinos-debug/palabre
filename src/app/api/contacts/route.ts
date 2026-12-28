@@ -34,6 +34,7 @@ export const GET = route(async (req: NextRequest) => {
             or(
               ilike(profiles.name, `%${safe}%`),
               ilike(profiles.phone, `%${safe.replace(/\s/g, "")}%`),
+              ...( /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(safe) ? [eq(profiles.id, safe)] : []),
             ),
           ),
         )
