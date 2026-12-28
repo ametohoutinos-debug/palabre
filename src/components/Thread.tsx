@@ -323,7 +323,7 @@ function Composer({
   function contact() {
     const nom = window.prompt("Nom du contact à partager")?.trim();
     const tel = nom && window.prompt("Son numéro de téléphone")?.trim();
-    if (nom && tel) onSend({ kind: "text", body: `👤 Contact\\n${nom}\\n${tel}`, expiresInHours });
+    if (nom && tel) onSend({ kind: "text", body: `👤 Contact\n${nom}\n${tel}`, expiresInHours });
   }
 
   function partagerPosition() {
@@ -334,7 +334,7 @@ function Composer({
         const lat = position.coords.latitude.toFixed(6);
         const lon = position.coords.longitude.toFixed(6);
         const lien = `https://www.google.com/maps?q=${lat},${lon}`;
-        onSend({ kind: "text", body: `📍 Ma position actuelle\\n${lien}`, expiresInHours });
+        onSend({ kind: "text", body: `📍 Ma position actuelle\n${lien}`, expiresInHours });
         notify("Position envoyée.");
       },
       (error) => notify(error.code === error.PERMISSION_DENIED ? "Autorisez la localisation pour partager votre position." : "Position indisponible. Réessayez dans un instant."),
