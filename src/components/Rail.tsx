@@ -43,6 +43,7 @@ export function Rail({
   refreshKey: number;
 }) {
   const [q, setQ] = useState("");
+  const [discussionQuery, setDiscussionQuery] = useState("");
   const [contacts, setContacts] = useState<ContactRow[]>([]);
   const [loading, setLoading] = useState(false);
   const seq = useRef(0);
@@ -116,7 +117,14 @@ export function Rail({
 
       {tab === "discussions" ? (
         <div className="scroll-slim min-h-0 flex-1 overflow-y-auto">
-          {conversations.length === 0 && (
+          <div className="sticky top-0 z-10 border-b border-line bg-panel px-4 py-3">
+            <div className="flex items-center gap-2 rounded-xl border border-line bg-raised px-3">
+              <Search size={15} className="text-faint" />
+              <input value={discussionQuery} onChange={(e) => setDiscussionQuery(e.target.value)} placeholder="Rechercher une discussion" aria-label="Rechercher une discussion" className="min-w-0 flex-1 bg-transparent py-2.5 text-[14px] outline-none placeholder:text-faint" />
+              {discussionQuery && <button type="button" onClick={() => setDiscussionQuery("")} className="text-xs text-muted">Effacer</button>}
+            </div>
+          </div>
+          {conversations.length === 0 && !discussionQuery && (
             <div className="px-6 py-14 text-center">
               <p className="font-display text-[19px] font-semibold">
                 Aucune discussion
@@ -134,7 +142,15 @@ export function Rail({
               </button>
             </div>
           )}
-          {conversations.map((c, i) => {
+          {conversations.filter((c) => {
+            const query = discussionQuery.trim().toLocaleLowerCase("fr");
+            if (!query) return true;
+            const other = c.members.find((m) => m.id !== me.id) ?? c.members[0];
+            const title = c.type === "group" ? (c.title ?? "Groupe") : (other?.name ?? "Discussion");
+            const members = c.members.map((m) => m.name).join(" ");
+            const message = c.lastMessage?.body ?? "";
+            return `${title} ${members} ${message} ${c.lastMessage?.mediaName ?? ""}`.toLocaleLowerCase("fr").includes(query);
+          }).map((c, i) => {
             const isActive = c.id === activeId;
             const isGroup = c.type === "group";
             const other = c.members.find((m) => m.id !== me.id) ?? c.members[0];
