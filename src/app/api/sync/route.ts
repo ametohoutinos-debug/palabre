@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { db } from "@/db";
 import {
@@ -147,24 +147,33 @@ export const GET = route(async (req: NextRequest) => {
       .where(eq(messages.conversationId, activeId))
       .orderBy(asc(messages.createdAt))
       .limit(400);
-    messagesView = rowsMsgs.map((m) => ({
-      ...m,
-      kind: m.kind as Kind,
-      status: m.status as MsgStatus,
-      createdAt: m.createdAt.toISOString(),
-    }));
+    // Les accusés de lecture sont calculés par destinataire, pas stockés
+    // sur le message : dans un groupe, un seul lecteur ne valide pas les autres.
+    const receiptMembers = await db
+      .select({
+        profileId: conversationMembers.profileId,
+        lastReadAt: conversationMembers.lastReadAt,
+        joinedAt: conversationMembers.joinedAt,
+      })
+      .from(conversationMembers)
+      .where(eq(conversationMembers.conversationId, activeId));
+    const recipients = receiptMembers.filter((member) => member.profileId !== me.id);
 
-    // Marquage reçu / lu pour ce fil uniquement.
-    await db
-      .update(messages)
-      .set({ status: "read" })
-      .where(
-        and(
-          eq(messages.conversationId, activeId),
-          ne(messages.senderId, me.id),
-          ne(messages.status, "read"),
-        ),
-      );
+    messagesView = rowsMsgs.map((m) => {
+      const eligible = recipients.filter((member) => member.joinedAt <= m.createdAt);
+      const readByAll =
+        m.senderId === me.id &&
+        eligible.length > 0 &&
+        eligible.every((member) => member.lastReadAt >= m.createdAt);
+      return {
+        ...m,
+        kind: m.kind as Kind,
+        status: (m.senderId === me.id ? (readByAll ? "read" : "sent") : m.status) as MsgStatus,
+        createdAt: m.createdAt.toISOString(),
+      };
+    });
+
+    // Seule la date de lecture de cet utilisateur est mise à jour.
     await db
       .update(conversationMembers)
       .set({ lastReadAt: new Date() })
