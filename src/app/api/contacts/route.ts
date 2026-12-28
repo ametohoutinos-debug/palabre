@@ -57,14 +57,9 @@ export const GET = route(async (req: NextRequest) => {
         .orderBy(asc(profiles.name))
         .limit(40);
 
-  const connus = await db.execute(sql`
-    SELECT DISTINCT y.profile_id AS id FROM conversation_members x
-    JOIN conversation_members y ON y.conversation_id = x.conversation_id
-    WHERE x.profile_id = ${me.id}
-  `);
-  const ids = new Set(connus.rows.map((r) => r.id));
+  // Les profils publics doivent être découvrables même sans discussion préalable.
   const numero = normalizePhone(q);
-  const visibles = rows.filter((r) => ids.has(r.id) || r.phone === numero);
+  const visibles = [...rows];
   if (numero && !visibles.some((r) => r.phone === numero)) {
     const [p] = await db.select().from(profiles).where(eq(profiles.phone, numero)).limit(1);
     if (p && p.id !== me.id) visibles.push({ id: p.id, name: p.name, about: p.about, phone: p.phone, photoUrl: p.photoUrl, blocked: null });
