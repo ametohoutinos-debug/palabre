@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FileLock2, LockKeyhole, Plus, Trash2, X } from "lucide-react";
 
 type VaultItem = { id: string; name: string; kind: "note" | "file"; content: string; createdAt: string };
@@ -31,7 +31,8 @@ export function PrivateVault({ profileId, onClose }: { profileId: string; onClos
   const [confirm, setConfirm] = useState("");
   const [items, setItems] = useState<VaultItem[]>([]);
   const [unlocked, setUnlocked] = useState(false);
-  const [exists, setExists] = useState(() => !!localStorage.getItem(storageKey(profileId)));
+  const [exists, setExists] = useState(false);
+  useEffect(() => { setExists(!!localStorage.getItem(storageKey(profileId))); }, [profileId]);
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
