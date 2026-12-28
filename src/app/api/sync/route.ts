@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, lt, or, sql } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { db } from "@/db";
 import {
@@ -40,6 +40,9 @@ export const GET = route(async (req: NextRequest) => {
   const me = await requireProfile();
   const url = new URL(req.url);
   const activeId = url.searchParams.get("conversation");
+  const nowDate = new Date();
+  // Nettoyage serveur des messages arrivés à expiration.
+  await db.delete(messages).where(and(sql`${messages.expiresAt} IS NOT NULL`, lt(messages.expiresAt, nowDate)));
 
   const memberships = await db
     .select({
@@ -64,7 +67,8 @@ export const GET = route(async (req: NextRequest) => {
         (SELECT count(*)::int FROM messages m
            WHERE m.conversation_id = c.id
              AND m.sender_id <> ${me.id}
-             AND m.created_at > cm.last_read_at) AS unread,
+             AND m.created_at > cm.last_read_at
+             AND (m.expires_at IS NULL OR m.expires_at > now())) AS unread,
         (SELECT json_agg(json_build_object(
             'profileId', p.id, 'name', p.name, 'about', p.about,
             'phone', p.phone, 'photoUrl', p.photo_url,
@@ -79,6 +83,7 @@ export const GET = route(async (req: NextRequest) => {
         SELECT m.id, m.kind, m.body, m.sender_id, m.created_at, m.status, m.media_name
         FROM messages m
         WHERE m.conversation_id = c.id
+          AND (m.expires_at IS NULL OR m.expires_at > now())
         ORDER BY m.created_at DESC
         LIMIT 1
       ) lm ON true
@@ -144,7 +149,7 @@ export const GET = route(async (req: NextRequest) => {
     const rowsMsgs = await db
       .select()
       .from(messages)
-      .where(eq(messages.conversationId, activeId))
+      .where(and(eq(messages.conversationId, activeId), or(isNull(messages.expiresAt), gt(messages.expiresAt, nowDate))))
       .orderBy(asc(messages.createdAt))
       .limit(400);
     // Les accusés de lecture sont calculés par destinataire, pas stockés
