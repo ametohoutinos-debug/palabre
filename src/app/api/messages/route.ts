@@ -118,6 +118,7 @@ export const POST = route(async (req: NextRequest) => {
     status: row.status as MsgStatus,
     createdAt: row.createdAt.toISOString(),
     expiresAt: row.expiresAt?.toISOString() ?? null,
+    pinnedAt: row.pinnedAt?.toISOString() ?? null,
   };
   // La notification est déclenchée après l'enregistrement, sans retarder
   // la réponse HTTP qui confirme l'envoi du message.
