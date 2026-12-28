@@ -148,6 +148,10 @@ export const PATCH = route(async (req: NextRequest) => {
     if (r[me.id] === emoji) delete r[me.id];
     else r[me.id] = emoji;
     set = { reactions: JSON.stringify(r) };
+  } else if (b.action === "pin") {
+    set = { pinnedAt: new Date() };
+  } else if (b.action === "unpin") {
+    set = { pinnedAt: null };
   } else if (b.action === "pollVote") {
     const [conv] = await db.select().from(conversations).where(eq(conversations.id, conversationId)).limit(1);
     if (!conv || conv.type !== "group") throw new ApiError(403, "Les sondages sont réservés aux groupes.");
