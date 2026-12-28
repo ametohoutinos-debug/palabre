@@ -109,6 +109,7 @@ export const POST = route(async (req: NextRequest) => {
     kind: row.kind as Kind,
     status: row.status as MsgStatus,
     createdAt: row.createdAt.toISOString(),
+    expiresAt: row.expiresAt?.toISOString() ?? null,
   };
   const destinataires = await db
     .select()
@@ -148,5 +149,5 @@ export const PATCH = route(async (req: NextRequest) => {
     throw new ApiError(403, "Action non autorisée.");
   }
   const [row] = await db.update(messages).set(set).where(eq(messages.id, m.id)).returning();
-  return json({ message: { ...row, createdAt: row.createdAt.toISOString() } });
+  return json({ message: { ...row, createdAt: row.createdAt.toISOString(), expiresAt: row.expiresAt?.toISOString() ?? null } });
 });
