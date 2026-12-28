@@ -148,6 +148,20 @@ export const PATCH = route(async (req: NextRequest) => {
     if (r[me.id] === emoji) delete r[me.id];
     else r[me.id] = emoji;
     set = { reactions: JSON.stringify(r) };
+  } else if (b.action === "pollVote") {
+    const [conv] = await db.select().from(conversations).where(eq(conversations.id, conversationId)).limit(1);
+    if (!conv || conv.type !== "group") throw new ApiError(403, "Les sondages sont réservés aux groupes.");
+    const prefix = "palabre-poll:v1:";
+    if (m.kind !== "text" || !m.body?.startsWith(prefix)) throw new ApiError(400, "Ce message n’est pas un sondage.");
+    if (m.expiresAt && m.expiresAt.getTime() <= Date.now()) throw new ApiError(403, "Ce sondage a expiré.");
+    let poll: { question?: string; options?: string[] };
+    try { poll = JSON.parse(m.body.slice(prefix.length)); } catch { throw new ApiError(400, "Sondage invalide."); }
+    const optionIndex = Number(b.optionIndex);
+    if (!Array.isArray(poll.options) || !Number.isInteger(optionIndex) || optionIndex < 0 || optionIndex >= poll.options.length) throw new ApiError(400, "Choix non valide.");
+    let votes: Record<string, number> = {};
+    try { votes = JSON.parse(m.pollVotes || "{}") as Record<string, number>; } catch { votes = {}; }
+    votes[me.id] = optionIndex;
+    set = { pollVotes: JSON.stringify(votes) };
   } else if (b.action === "delete" && mine) {
     set = { kind: "text", body: "🚫 Message supprimé", mediaUrl: null, mediaName: null, mediaSize: null, durationMs: null, reactions: null };
   } else if (b.action === "edit" && mine && m.kind === "text" && m.body !== "🚫 Message supprimé") {
