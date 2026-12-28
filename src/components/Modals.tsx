@@ -9,6 +9,7 @@ import {
   Search,
   ShieldCheck,
   Sun,
+  Wifi,
   Trash2,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -352,14 +353,23 @@ export function SettingsModal({
   const [notif, setNotif] = useState(false);
   const [readReceipts, setReadReceipts] = useState(me.readReceiptsEnabled !== false);
   const [presenceEnabled, setPresenceEnabled] = useState(me.presenceEnabled !== false);
+  const [dataSaver, setDataSaver] = useState(false);
 
   useEffect(() => {
+    setDataSaver(localStorage.getItem("palabre-economie-donnees") === "1");
     setNotif(
       typeof Notification !== "undefined" &&
         Notification.permission === "granted" &&
         localStorage.getItem("palabre-notif") === "1",
     );
   }, []);
+
+  function toggleDataSaver(v: boolean) {
+    setDataSaver(v);
+    localStorage.setItem("palabre-economie-donnees", v ? "1" : "0");
+    window.dispatchEvent(new CustomEvent("palabre-data-saver", { detail: v }));
+    notify(v ? "Économie de données activée." : "Économie de données désactivée.");
+  }
 
   async function toggleReadReceipts(v: boolean) {
     const previous = readReceipts;
@@ -448,6 +458,23 @@ export function SettingsModal({
             </span>
             <Toggle checked={notif} onChange={(v) => void toggleNotif(v)} label="Notifications" />
           </div>
+        </div>
+
+        <div>
+          <SectionLabel>Économie de données</SectionLabel>
+          <div className="flex items-center gap-3 rounded-xl border border-line px-4 py-3">
+            <Wifi size={18} className="text-clay" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[14.5px] font-semibold">Mode économie de données</span>
+              <span className="block text-[12.5px] text-muted">
+                Synchronisation moins fréquente et présence envoyée moins souvent. Les messages continuent de fonctionner.
+              </span>
+            </span>
+            <Toggle checked={dataSaver} onChange={toggleDataSaver} label="Économie de données" />
+          </div>
+          <p className="mt-2 text-[11.5px] leading-relaxed text-faint">
+            Ce mode réduit la consommation, mais ne rend pas la connexion Internet gratuite.
+          </p>
         </div>
 
         <div>
