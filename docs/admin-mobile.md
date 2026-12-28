@@ -1,31 +1,24 @@
-# Administration et préparation mobile PALABRE
+# Administration, réseau et application Android
 
-## Tableau de bord administrateur
+## Modération
 
-L'API `/api/admin` et la page `/admin` sont protégées côté serveur. L'accès est refusé par défaut.
+La page `/admin` permet de suspendre/réactiver un compte et de marquer un signalement comme traité. Les actions sont vérifiées côté serveur avec `requireAdmin()`. Un compte suspendu ne peut plus ouvrir de session ni utiliser une session existante. L'administrateur connecté ne peut pas suspendre son propre compte.
 
-1. Dans les variables d'environnement du service Render, ajouter `PALABRE_ADMIN_IDS`.
-2. Renseigner un ou plusieurs UUID de profils autorisés, séparés par des virgules.
-3. Redéployer le service.
-4. Ouvrir `/admin` avec un compte dont l'UUID figure dans cette variable.
+Avant le déploiement, exécuter une seule fois sur la base PostgreSQL de Render le script `drizzle/0001_admin_moderation.sql`. Il ajoute les colonnes de suspension et de suivi des signalements. Conserver `PALABRE_ADMIN_IDS` comme variable privée Render.
 
-Pour retrouver un UUID, consulter la colonne `id` de la table PostgreSQL `profiles` pour le compte administrateur prévu. Ne jamais mettre cette liste dans le code frontend ni dans une variable publique `NEXT_PUBLIC_*`.
+## Android avec Capacitor
 
-Le tableau présente des compteurs et les 100 signalements les plus récents. Il n'affiche pas le contenu des conversations. Les actions de suspension/réactivation de comptes et la résolution des signalements ne sont pas encore implémentées.
+La configuration `capacitor.config.ts` est préparée. Le projet Next.js utilise des routes serveur et une base PostgreSQL : pour cette première enveloppe Android, configurer `PALABRE_WEB_URL` avec l'URL HTTPS publique de PALABRE. Le paquet Android affichera alors l'application hébergée, les API restant sur le serveur.
 
-## Android et iOS
+Dans un environnement de développement avec Android Studio et le SDK Android :
+```bash
+npm install @capacitor/core @capacitor/cli @capacitor/android
+npx cap add android
+PALABRE_WEB_URL=https://VOTRE-DOMAINE npx cap sync android
+npx cap open android
+```
+Dans Android Studio, générer un APK de test via Build > Build Bundle(s) / APK(s) > Build APK(s), ou un AAB signé pour Google Play. Ne pas publier un APK avant d'avoir configuré l'URL HTTPS, l'icône, le nom de package et la signature. Ce dépôt contient la configuration Capacitor mais aucun APK compilé.
 
-PALABRE est préparé comme application web installable (PWA) :
-- manifeste avec affichage autonome et icônes ;
-- métadonnées Apple Web App ;
-- zone d'affichage compatible avec les encoches et barres système ;
-- service worker et cache hors ligne déjà présents.
+## Réseau mobile
 
-Sur Android, ouvrir PALABRE dans Chrome puis choisir « Installer l'application » ou « Ajouter à l'écran d'accueil ».
-Sur iPhone/iPad, ouvrir PALABRE dans Safari, utiliser Partager puis « Sur l'écran d'accueil ».
-
-Cette préparation PWA ne constitue pas encore des paquets natifs APK/AAB ou IPA. La publication sur Google Play et l'App Store demandera une étape Capacitor, les identifiants de signature et les comptes développeur correspondants.
-
-## Connexions faibles
-
-L'économie de données existante ralentit la synchronisation et la présence. Elle s'active désormais automatiquement sur les connexions 2G/Save-Data lorsque l'utilisateur n'a pas encore défini son choix. L'utilisateur conserve la possibilité de régler manuellement cette option.
+Le mode économie de données conserve une synchronisation plus espacée et une présence moins fréquente. La synchronisation standard est également ralentie à 5 secondes pour réduire le trafic de fond sur les réseaux mobiles, et à 15 secondes en économie de données. Le service worker ne met jamais les routes API en cache : les messages et données personnelles ne sont donc pas servis depuis un cache partagé.
