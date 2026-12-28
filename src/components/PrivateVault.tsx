@@ -8,21 +8,22 @@ type VaultBlob = { salt: string; iv: string; data: string };
 const storageKey = (profileId: string) => `palabre-coffre-v1:${profileId}`;
 const toB64 = (bytes: Uint8Array) => btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
 const fromB64 = (value: string) => Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
+const toBuffer = (bytes: Uint8Array): ArrayBuffer => bytes.slice().buffer as ArrayBuffer;
 
 async function derive(pin: string, salt: Uint8Array) {
-  const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveKey"]);
-  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 250000, hash: "SHA-256" }, material, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  const material = await crypto.subtle.importKey("raw", toBuffer(new TextEncoder().encode(pin)), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt: toBuffer(salt), iterations: 250000, hash: "SHA-256" }, material, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
 }
 async function seal(items: VaultItem[], pin: string): Promise<VaultBlob> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const key = await derive(pin, salt);
-  const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(items)));
+  const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv: toBuffer(iv) }, key, toBuffer(new TextEncoder().encode(JSON.stringify(items))));
   return { salt: toB64(salt), iv: toB64(iv), data: toB64(new Uint8Array(data)) };
 }
 async function open(blob: VaultBlob, pin: string): Promise<VaultItem[]> {
   const key = await derive(pin, fromB64(blob.salt));
-  const clear = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(blob.iv) }, key, fromB64(blob.data));
+  const clear = await crypto.subtle.decrypt({ name: "AES-GCM", iv: toBuffer(fromB64(blob.iv)) }, key, toBuffer(fromB64(blob.data)));
   return JSON.parse(new TextDecoder().decode(clear)) as VaultItem[];
 }
 
