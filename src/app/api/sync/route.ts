@@ -170,6 +170,7 @@ export const GET = route(async (req: NextRequest) => {
         kind: m.kind as Kind,
         status: (m.senderId === me.id ? (readByAll ? "read" : "sent") : m.status) as MsgStatus,
         createdAt: m.createdAt.toISOString(),
+        expiresAt: m.expiresAt?.toISOString() ?? null,
       };
     });
 
