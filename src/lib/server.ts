@@ -53,6 +53,8 @@ export async function currentProfile(): Promise<PublicProfile | null> {
       about: profiles.about,
       phone: profiles.phone,
       photoUrl: profiles.photoUrl,
+      readReceiptsEnabled: profiles.readReceiptsEnabled,
+      presenceEnabled: profiles.presenceEnabled,
       expiresAt: sessions.expiresAt,
     })
     .from(sessions)
