@@ -203,7 +203,7 @@ export default function App() {
       void sync();
     }, dataSaver ? 10000 : 2500);
     return () => window.clearInterval(t);
-  }, [me, sync, dataSaver]);
+  }, [me?.id, sync, dataSaver]);
 
   /* état réseau */
   useEffect(() => {
