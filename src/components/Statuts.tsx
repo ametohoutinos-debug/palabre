@@ -27,7 +27,7 @@ export function Statuts({ me, notify }: { me: string; notify: (s: string) => voi
 
   async function charger() {
     const res = await fetch("/api/statuses", { cache: "no-store" }).catch(() => null);
-    if (!res?.ok) return notify("Statuts indisponibles sans connexion");
+    if (!res?.ok) return notify("Statuts indisponibles (erreur " + (res?.status ?? "réseau") + ")");
     setList((await res.json()).statuses);
   }
   async function publier() {
