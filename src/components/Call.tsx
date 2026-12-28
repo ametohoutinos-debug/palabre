@@ -177,7 +177,7 @@ export function Call({ conversationId }: { conversationId: string | null }) {
         if (data.type === "offer" && !a && typeof data.sdp === "string") {
           courant.current = { conv, video: Boolean(data.video), phase: "entrant", offre: data.sdp };
           setEtat(courant.current);
-        } else if (data.type === "answer" && a?.conv === conv && pc.current && typeof data.sdp === "string") {
+        } else if (data.type === "answer" && a && a.conv === conv && pc.current && typeof data.sdp === "string") {
           try {
             await pc.current.setRemoteDescription({ type: "answer", sdp: data.sdp });
             if (actif) setEtat({ ...a, phase: "encours" });
