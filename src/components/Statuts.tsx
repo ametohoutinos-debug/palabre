@@ -4,7 +4,7 @@ import { Camera, ChevronLeft, ChevronRight, CirclePlus, Clock3, ImagePlus, Loade
 import { preparerVideo } from "@/lib/video";
 import { Avatar } from "@/components/Avatar";
 
-type S = { id: string; profileId: string; name: string; text: string; image: string | null; createdAt: string };
+type S = { id: string; profileId: string; name: string; text: string; image: string | null; reactions: string | null; createdAt: string };
 type Group = { profileId: string; name: string; items: S[] };
 
 function Media({ src, className }: { src: string; className: string }) {
@@ -110,6 +110,12 @@ export function Statuts({ me, notify }: { me: string; notify: (s: string) => voi
     } finally {
       setPublishing(false);
     }
+  }
+
+  async function reagir(s: S, emoji: string) {
+    const res = await fetch("/api/statuses", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: s.id, emoji }) }).catch(() => null);
+    if (!res?.ok) return notify("Réaction impossible.");
+    await charger();
   }
 
   async function supprimer(s: S) {
@@ -225,6 +231,8 @@ export function Statuts({ me, notify }: { me: string; notify: (s: string) => voi
               {current.image ? <Media src={current.image} className="max-h-full max-w-full object-contain" /> : <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#155e55] via-[#345d75] to-[#43366e] px-9 text-center"><p className="whitespace-pre-wrap break-words text-3xl font-bold leading-relaxed text-white">{current.text}</p></div>}
             </div>
             {current.image && current.text && <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-6 pb-10 pt-16 text-center text-lg font-medium text-white">{current.text}</div>}
+            {current.profileId !== me && <div className="absolute inset-x-0 bottom-10 z-30 flex items-center justify-center gap-2" onClick={(e) => e.stopPropagation()}>{["❤️", "👍", "😂", "🔥", "👏"].map((emoji) => <button key={emoji} type="button" onClick={() => void reagir(current, emoji)} className="grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-black/60 text-2xl shadow-lg backdrop-blur hover:scale-110">{emoji}</button>)}</div>}
+            {current.reactions && <div className="absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-sm text-white">{Object.values((() => { try { return JSON.parse(current.reactions) as Record<string,string>; } catch { return {}; } })()).join(" ")}</div>}
             <button type="button" onClick={() => avancer(-1)} className="absolute bottom-0 left-0 top-24 z-10 w-[30%]" aria-label="Statut précédent" />
             <button type="button" onClick={() => avancer(1)} className="absolute bottom-0 right-0 top-24 z-10 w-[70%]" aria-label="Statut suivant" />
           </div>
